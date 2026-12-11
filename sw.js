@@ -1,6 +1,6 @@
 // ꧁ الهاشمي ꧂ service worker: network-first so updates arrive on their own.
 // Downloaded surahs live in their own cache and are never touched here.
-const CACHE = 'al-hashemi-v3';
+const CACHE = 'al-hashemi-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
