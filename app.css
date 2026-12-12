@@ -17,3 +17,5 @@
 .bg-\[\#f28b82\]{background-color:#f28b82}
 .shadow-\[0_3px_10px_rgba\(200\,90\,80\,0\.4\)\]{box-shadow:0 3px 10px rgba(200,90,80,.4)}
 .hover\:bg-\[\#e57373\]:hover{background-color:#e57373}
+
+.border-\[\#2fbf71\]{border-color:#2fbf71}.bg-\[\#2fbf71\]{background-color:#2fbf71}.border-\[\#5ecf8e\]{border-color:#5ecf8e}
