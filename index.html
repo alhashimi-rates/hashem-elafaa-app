@@ -61,6 +61,27 @@
         user-select: text !important;
         -webkit-touch-callout: default !important;
       }
+      /* ---- منع الريفريش بالسحب لتحت (طلب صاحب التطبيق 2026-12-13) ----
+         وهو جوه أي خانة لو سحب من فوق لتحت المتصفح كان بيعمل
+         ريفريش ويطلّعه بره الخانة ويرجّعه للرئيسية.
+         overscroll-behavior-y: none على الصفحة وحاوية التطبيق
+         وحاويات السكرول الداخلية بيمنع حركة السحب دي من إنها
+         تعمل ريفريش أو تنقل السكرول للي وراها، والسكرول العادي
+         جوه الخانة (والخط الأصفر) بيشتغل زي ما هو. ولو حصل
+         ريفريش بأي طريقة تانية، التطبيق بيرجع لنفس الخانة
+         (الحفظ والاسترجاع في app.js). */
+      html,
+      body {
+        overscroll-behavior-y: none;
+      }
+      .hatch-space-root[data-generated-space-root] {
+        overscroll-behavior-y: none;
+      }
+      [class*="overflow-y-auto"],
+      [class*="overflow-auto"],
+      [class*="overflow-y-scroll"] {
+        overscroll-behavior-y: none;
+      }
       /* ---- Opening screen spinner (inline, paints instantly) ---- */
       .boot-spinner {
         width: 38px;
