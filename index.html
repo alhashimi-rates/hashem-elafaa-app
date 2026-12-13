@@ -269,8 +269,31 @@
          covers the whole app — required for automatic installation. */
       if ("serviceWorker" in navigator) {
         /* Register right away (not on window load) so the cache that
-           makes the next open instant is ready as early as possible. */
-        navigator.serviceWorker.register("sw.js").catch(function () {});
+           makes the next open instant is ready as early as possible.
+           updateViaCache:"none" + an explicit update() check make a
+           newly published version get discovered on this open instead
+           of up to ~10 minutes later (GitHub Pages HTTP cache), and
+           the one-time controllerchange reload applies it immediately
+           instead of one open later. The reload only fires when this
+           page already had a controller (never on first install) and
+           only once per tab session. */
+        var hadController = !!navigator.serviceWorker.controller;
+        var swReloaded = false;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (!hadController || swReloaded) return;
+          try {
+            if (sessionStorage.getItem("al-hashemi-sw-reloaded")) return;
+            sessionStorage.setItem("al-hashemi-sw-reloaded", "1");
+          } catch (e) {}
+          swReloaded = true;
+          window.location.reload();
+        });
+        navigator.serviceWorker
+          .register("sw.js", { updateViaCache: "none" })
+          .then(function (reg) {
+            if (reg && reg.update) reg.update().catch(function () {});
+          })
+          .catch(function () {});
       }
     </script>
     <script>
