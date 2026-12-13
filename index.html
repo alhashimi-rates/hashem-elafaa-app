@@ -293,6 +293,7 @@
             sessionStorage.setItem("al-hashemi-sw-reloaded", "1");
           } catch (e) {}
           swReloaded = true;
+          try { sessionStorage.setItem("al-hashemi-just-updated", "1"); } catch (e) {}
           window.location.reload();
         });
         navigator.serviceWorker
@@ -484,5 +485,25 @@
         }
       })();
     });</script>
-  </body>
+  <script>
+      (function () {
+        var VER = "v18";
+        try {
+          var prev = localStorage.getItem("al-hashemi-ver");
+          var just = sessionStorage.getItem("al-hashemi-just-updated");
+          if (just) sessionStorage.removeItem("al-hashemi-just-updated");
+          localStorage.setItem("al-hashemi-ver", VER);
+          if (!just && !(prev && prev !== VER)) return;
+          var show = function () {
+            var t = document.createElement("div");
+            t.textContent = "اتحدّث التطبيق ✅";
+            t.style.cssText = "position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:99999;background:#263238;color:#fff;padding:10px 22px;border-radius:999px;font-family:Tajawal,system-ui,sans-serif;font-size:17px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap";
+            document.body.appendChild(t);
+            setTimeout(function () { t.remove(); }, 4000);
+          };
+          if (document.body) show();
+          else document.addEventListener("DOMContentLoaded", show);
+        } catch (e) {}
+      })();
+    </script></body>
 </html>
