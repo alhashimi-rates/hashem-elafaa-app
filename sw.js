@@ -4,8 +4,10 @@
 // Story voice (استمع للقصة): Google TTS chunks are cached cache-first in
 // 'mktbty-tts-v1' (opaque responses; the endpoint sends no CORS header),
 // so a listened/downloaded story replays fully offline. This cache is
-// never deleted on activate.
-const CACHE = 'al-hashemi-v7';
+// never deleted on activate. Every TTS request MUST go out with
+// referrerPolicy 'no-referrer': Google answers 404 when the Referer is
+// the github.io site (verified 2026-12-13), 200 MP3 with no Referer.
+const CACHE = 'al-hashemi-v9';
 const TTS_CACHE = 'mktbty-tts-v1';
 
 self.addEventListener('install', (event) => {
@@ -33,7 +35,7 @@ self.addEventListener('fetch', (event) => {
       caches.open(TTS_CACHE).then(async (cache) => {
         const cached = await cache.match(request.url);
         if (cached) return cached;
-        const response = await fetch(request);
+        const response = await fetch(request.url, { mode: 'no-cors', referrerPolicy: 'no-referrer' });
         if (response && (response.ok || response.type === 'opaque')) {
           try { await cache.put(request.url, response.clone()); } catch (e) { /* quota: play anyway */ }
         }
