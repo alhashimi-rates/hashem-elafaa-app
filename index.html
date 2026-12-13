@@ -19,7 +19,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=v26" media="print" fetchpriority="high" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=v27" media="print" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=v27" />
+    <link rel="preload" as="script" href="audio1.js?v=v27" />
+    <link rel="preload" as="script" href="audio2.js?v=v27" />
+    <link rel="preload" as="script" href="texts.js?v=v27" />
+    <link rel="preload" as="script" href="app.js?v=v27" />
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -256,7 +261,7 @@
     </div>
     <script>
       (function () {
-        var files = ["images.js?v=v26", "audio1.js?v=v26", "audio2.js?v=v26", "texts.js?v=v26", "app.js?v=v26"];
+        var files = ["images.js?v=v27", "audio1.js?v=v27", "audio2.js?v=v27", "texts.js?v=v27", "app.js?v=v27"];
         // Self-healing boot (2026-12-13): mixed-version cache after rapid
         // publishes showed the error page while ONLINE. On any shell
         // script failure while online: clear shell caches, ask the SW to
@@ -271,7 +276,7 @@
               '<div style="font-size:19px;font-weight:800">جارٍ إصلاح التطبيق وتحديثه…</div></div>';
           }
           var done = function () {
-            try { sessionStorage.setItem("al-hashemi-healed-v26", "1"); } catch (e) {}
+            try { sessionStorage.setItem("al-hashemi-healed-v27", "1"); } catch (e) {}
             location.replace(location.pathname + "?heal=" + Date.now());
           };
           var jobs = [];
@@ -303,15 +308,59 @@
               '<button onclick="window.__bootHeal()" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button></div>';
           }
         }
+        var weights = [3.3, 2.72, 1.86, 0.88, 4.53], loadedW = 0, totalW = 13.29;
+        var prog = document.createElement("div");
+        prog.id = "boot-progress";
+        prog.style.cssText = "background:#fff;border-radius:1rem;padding:10px 14px;margin:0 0 12px;text-align:center;font-weight:800;font-size:15px";
+        prog.innerHTML = '<div id="boot-progress-text">جارٍ الفتح… 0%</div><div style="height:8px;background:#f3d7e0;border-radius:99px;margin-top:8px;overflow:hidden"><div id="boot-progress-fill" style="height:100%;width:0;background:linear-gradient(90deg,#2196d6,#e91e63);border-radius:99px;transition:width .4s"></div></div>';
+        var bootMain = document.querySelector(".boot-main");
+        if (bootMain) bootMain.insertBefore(prog, bootMain.firstChild);
+        function setProgress() {
+          var pct = Math.min(99, Math.round((loadedW / totalW) * 100));
+          var t = document.getElementById("boot-progress-text");
+          var f = document.getElementById("boot-progress-fill");
+          if (t) t.textContent = "جارٍ الفتح… " + pct + "%";
+          if (f) f.style.width = pct + "%";
+        }
+        // Tap queue: taps on skeleton tiles navigate after mount.
+        var queuedTile = null;
+        document.addEventListener("click", function (e) {
+          var tile = e.target && e.target.closest && e.target.closest(".boot-tile");
+          if (!tile) return;
+          queuedTile = tile.textContent.replace(/[^\u0600-\u06FF\s]/g, "").trim();
+          tile.style.outline = "3px solid #e91e63";
+          var t = document.getElementById("boot-progress-text");
+          if (t) t.textContent = "جارٍ الفتح… هنروح ل" + queuedTile + " على طول";
+        });
+        var mountPoll = setInterval(function () {
+          if (document.querySelector(".boot-home")) return;
+          clearInterval(mountPoll);
+          if (!queuedTile) return;
+          var label = queuedTile; queuedTile = null;
+          setTimeout(function () {
+            var els = document.querySelectorAll("button,[role=button],a,div");
+            var best = null;
+            for (var k = 0; k < els.length; k++) {
+              var tx = (els[k].textContent || "").trim();
+              if (tx === label || (tx.indexOf(label) >= 0 && tx.length < label.length + 30)) {
+                if (!best || tx.length < best.textContent.trim().length) best = els[k];
+              }
+            }
+            if (best) best.click();
+          }, 350);
+        }, 300);
+        var scriptError = false;
         function load() {
-          files.forEach(function (src) {
+          files.forEach(function (src, idx) {
             var s = document.createElement("script");
             s.src = src;
             s.async = false;
+            s.onload = function () { loadedW += weights[idx] || 1; setProgress(); };
             s.onerror = function () {
+              scriptError = true;
               if (window.__bootFailed) return;
               var healed = false;
-              try { healed = !!sessionStorage.getItem("al-hashemi-healed-v26"); } catch (e) {}
+              try { healed = !!sessionStorage.getItem("al-hashemi-healed-v27"); } catch (e) {}
               if (navigator.onLine && !healed) window.__bootHeal();
               else bootError();
             };
@@ -324,12 +373,24 @@
         // show the honest error. Longer leash after a heal attempt so
         // slow connections loading ~13MB are not cut off.
         var healedOnce = false;
-        try { healedOnce = !!sessionStorage.getItem("al-hashemi-healed-v26"); } catch (e) {}
-        setTimeout(function () {
+        try { healedOnce = !!sessionStorage.getItem("al-hashemi-healed-v27"); } catch (e) {}
+        // Slow-network watchdog: heal ONLY on real script error (above).
+        // Slow-but-progressing loads get minutes, never a heal loop.
+        var watchdogRounds = 0;
+        function watchdog() {
           if (!document.querySelector(".boot-home")) return; // app mounted
+          watchdogRounds++;
+          if (scriptError) return; // error path already handled
+          if (watchdogRounds < 3) {
+            var t = document.getElementById("boot-progress-text");
+            if (t) t.textContent = "لسه بيفتح، النت بطيء شوية… استنى عليّا";
+            setTimeout(watchdog, 90000);
+            return;
+          }
           if (navigator.onLine && !healedOnce) window.__bootHeal();
           else bootError();
-        }, healedOnce ? 30000 : 12000);
+        }
+        setTimeout(watchdog, 90000);
         if (window.requestAnimationFrame) {
           requestAnimationFrame(function () { requestAnimationFrame(load); });
         } else {
@@ -541,7 +602,7 @@
     });</script>
   <script>
       (function () {
-        var VER = "v26";
+        var VER = "v27";
         try {
           var prev = localStorage.getItem("al-hashemi-ver");
           var just = sessionStorage.getItem("al-hashemi-just-updated");
