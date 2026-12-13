@@ -8,3 +8,8 @@
 @media (max-width:380px){.listen-btns button{font-size:10px!important;padding-inline:4px!important;margin-inline:2px!important}}
 @media (max-width:340px){.listen-btns button{font-size:9.5px!important;padding-inline:3px!important}.listen-btns button svg{width:16px!important;height:16px!important}}
 .w-\[30px\]{width:30px}
+
+/* منع الريفريش بالسحب لتحت (2026-12-13): نفس القاعدة اللي في
+   index.html، هنا كمان عشان تفضل موجودة مع ملف الستايل نفسه.
+   السكرول العادي والخط الأصفر بيشتغلوا زي ما هما. */
+html,body{overscroll-behavior-y:none}.hatch-space-root[data-generated-space-root]{overscroll-behavior-y:none}[class*="overflow-y-auto"],[class*="overflow-auto"],[class*="overflow-y-scroll"]{overscroll-behavior-y:none}
