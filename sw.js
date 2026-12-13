@@ -15,7 +15,7 @@
 // (no-cors + no-referrer), verifies each one, and stores verified
 // blobs in IndexedDB ('mktbty-tts-audio'), playing from blob URLs.
 // Activate deletes the old v1/v2 TTS caches; badges reset honestly.
-const CACHE = 'al-hashemi-v15';
+const CACHE = 'al-hashemi-v16';
 // Everything needed to open and use the app offline. Keep in sync with
 // the split files index.html loads (see publish notes in al-hashimi-work).
 const SHELL = [
