@@ -29,8 +29,6 @@
         if (link) link.addEventListener("load", applyCss);
         window.addEventListener("load", applyCss);
       })();
-      /* Capture the browser's install prompt as early as possible so the
-         install bar can trigger the official install dialog. */
       window.__deferredInstallPrompt = null;
       window.addEventListener("beforeinstallprompt", function (event) {
         event.preventDefault();
@@ -42,11 +40,6 @@
          the loader at the end of body injects them after paint
          (async=false keeps execution order: data, then app). -->
     <style>
-      /* ---- No text selection anywhere in the app ----
-         Long-pressing or double-tapping a word must not select it or
-         bring up the browser copy / Google-search bar. Typing fields
-         stay fully editable and selectable inside themselves, and the
-         app's own copy buttons (clipboard API) keep working. */
       *,
       *::before,
       *::after {
@@ -63,15 +56,6 @@
         user-select: text !important;
         -webkit-touch-callout: default !important;
       }
-      /* ---- منع الريفريش بالسحب لتحت (طلب صاحب التطبيق 2026-12-13) ----
-         وهو جوه أي خانة لو سحب من فوق لتحت المتصفح كان بيعمل
-         ريفريش ويطلّعه بره الخانة ويرجّعه للرئيسية.
-         overscroll-behavior-y: none على الصفحة وحاوية التطبيق
-         وحاويات السكرول الداخلية بيمنع حركة السحب دي من إنها
-         تعمل ريفريش أو تنقل السكرول للي وراها، والسكرول العادي
-         جوه الخانة (والخط الأصفر) بيشتغل زي ما هو. ولو حصل
-         ريفريش بأي طريقة تانية، التطبيق بيرجع لنفس الخانة
-         (الحفظ والاسترجاع في app.js). */
       html,
       body {
         overscroll-behavior-y: none;
@@ -84,7 +68,6 @@
       [class*="overflow-y-scroll"] {
         overscroll-behavior-y: none;
       }
-      /* ---- Opening screen spinner (inline, paints instantly) ---- */
       .boot-spinner {
         width: 38px;
         height: 38px;
@@ -99,7 +82,6 @@
       @media (prefers-reduced-motion: reduce) {
         .boot-spinner { animation: none; }
       }
-      /* ---- Instant home shell (paints before any big JS) ---- */
       .boot-home { min-height: 100dvh; background: #f9ccd9; font-family: Tajawal, system-ui, sans-serif; color: #263238; }
       .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; }
       .boot-head .t { font-size: 26px; font-weight: 800; }
@@ -113,7 +95,6 @@
       .boot-tile .ic { display: block; font-size: 34px; line-height: 1.2; margin-bottom: 6px; }
       .boot-nav { position: fixed; right: 0; left: 0; bottom: 0; background: #f8bbd0; display: flex; padding: 10px 4px calc(10px + env(safe-area-inset-bottom, 0px)); }
       .boot-nav span { flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: #37474f; }
-      /* ---- Install bar (link edition only) ---- */
       #install-bar {
         position: fixed;
         right: 12px;
@@ -215,7 +196,6 @@
         font-weight: 800;
         color: #263238;
       }
-      /* ---- Manual-install steps sheet ---- */
       #install-sheet-overlay {
         position: fixed;
         inset: 0;
@@ -275,20 +255,35 @@
 <div class="boot-home" aria-hidden="true"><div class="boot-head"><div class="t">꧁ الهاشمي ꧂</div><div class="s">Al Hashemi</div></div><div class="boot-main"><div class="boot-card">كيف تشعر اليوم يا Hashem؟<div class="boot-faces"><span>😊</span><span>🙂</span><span>😐</span><span>😔</span><span>😢</span></div></div><div class="boot-grid"><div class="boot-tile"><span class="ic" aria-hidden="true">📿</span>أذكار المسلم</div><div class="boot-tile"><span class="ic" aria-hidden="true">💖</span>ركن السعادة</div><div class="boot-tile"><span class="ic" aria-hidden="true">📖</span>قصص إسلامية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🕌</span>القرآن الكريم</div><div class="boot-tile"><span class="ic" aria-hidden="true">📚</span>المكتبة الشاملة</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌙</span>إسلاميات عامة</div><div class="boot-tile"><span class="ic" aria-hidden="true">📿</span>المسبحة</div><div class="boot-tile"><span class="ic" aria-hidden="true">✨</span>منوعات إسلامية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🎙️</span>خطب ومحاضرات</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌿</span>أثر طيب</div><div class="boot-tile"><span class="ic" aria-hidden="true">🤲</span>حلقات الذكر</div><div class="boot-tile"><span class="ic" aria-hidden="true">💭</span>تدبّر</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌴</span>إبني جنتك</div><div class="boot-tile"><span class="ic" aria-hidden="true">⚖️</span>حاسب نفسك</div><div class="boot-tile"><span class="ic" aria-hidden="true">🏆</span>كل يوم تحدي</div><div class="boot-tile"><span class="ic" aria-hidden="true">ﷺ</span>حياة الرسول ﷺ</div><div class="boot-tile"><span class="ic" aria-hidden="true">📜</span>أحاديث الرسول</div><div class="boot-tile"><span class="ic" aria-hidden="true">⭐</span>مائة من العظماء</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌱</span>تنمية بشرية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🕊️</span>مواعظ وعبر</div><div class="boot-tile"><span class="ic" aria-hidden="true">🧠</span>اختبر ثقافتك</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌸</span>المرأة والأسرة</div><div class="boot-tile"><span class="ic" aria-hidden="true">❓</span>كيف؟</div><div class="boot-tile"><span class="ic" aria-hidden="true">💧</span>قصص الرقائق</div><div class="boot-tile"><span class="ic" aria-hidden="true">🤲</span>عباد الرحمن</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌅</span>إلى الهدى</div><div class="boot-tile"><span class="ic" aria-hidden="true">🧒</span>قصص للأطفال</div></div></div><div class="boot-nav"><span>التقويم</span><span>أوقات الصلاة</span><span>لندعو معاً</span><span>عن التطبيق</span><span>المزيد</span></div></div>
     </div>
     <script>
-      /* Home-screen edition: register the service worker (network-first,
-         so updates arrive on their own) when the browser allows it.
-         sw.js sits beside index.html at the site root so its scope
-         covers the whole app — required for automatic installation. */
+      (function () {
+        var files = ["images.js", "audio1.js", "audio2.js", "texts.js", "app.js"];
+        function load() {
+          files.forEach(function (src) {
+            var s = document.createElement("script");
+            s.src = src;
+            s.async = false;
+            s.onerror = function () {
+              var root = document.querySelector("[data-generated-space-root]");
+              if (root && !window.__bootFailed) {
+                window.__bootFailed = true;
+                root.innerHTML =
+                  '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
+                  '<div style="font-size:20px;font-weight:800">البرنامج ما قدرش يكمّل فتحه</div>' +
+                  '<div style="font-size:16px">افتحه مرة واحدة وانت أونلاين، وبعدها هيفتح من غير نت على طول</div>' +
+                  '<button onclick="location.reload()" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button></div>';
+              }
+            };
+            document.head.appendChild(s);
+          });
+        }
+        if (window.requestAnimationFrame) {
+          requestAnimationFrame(function () { requestAnimationFrame(load); });
+        } else {
+          setTimeout(load, 0);
+        }
+      })();
+    </script><script>
       if ("serviceWorker" in navigator) {
-        /* Register right away (not on window load) so the cache that
-           makes the next open instant is ready as early as possible.
-           updateViaCache:"none" + an explicit update() check make a
-           newly published version get discovered on this open instead
-           of up to ~10 minutes later (GitHub Pages HTTP cache), and
-           the one-time controllerchange reload applies it immediately
-           instead of one open later. The reload only fires when this
-           page already had a controller (never on first install) and
-           only once per tab session. */
         var hadController = !!navigator.serviceWorker.controller;
         var swReloaded = false;
         navigator.serviceWorker.addEventListener("controllerchange", function () {
@@ -307,26 +302,37 @@
           })
           .catch(function () {});
       }
-    </script>
-    <script>
-      /* ---- Install bar ----
-         Shows as soon as the link is opened in a browser while the app
-         is not installed yet. Never shows when the app is opened from
-         the home screen (standalone). The close button hides it for
-         this visit only; it returns on the next open until installed. */
+    </script><script>
+      (function () {
+        function inTypingField(target) {
+          return !!(
+            target &&
+            target.closest &&
+            target.closest("input, textarea, select, [contenteditable]")
+          );
+        }
+        document.addEventListener("selectstart", function (event) {
+          if (!inTypingField(event.target)) event.preventDefault();
+        });
+        document.addEventListener("contextmenu", function (event) {
+          if (!inTypingField(event.target)) event.preventDefault();
+        });
+        document.addEventListener("dragstart", function (event) {
+          if (!inTypingField(event.target)) event.preventDefault();
+        });
+      })();
+    </script><script>(window.requestIdleCallback||function(f){setTimeout(f,800)})(function(){
       (function () {
         var isStandalone =
           (window.matchMedia &&
             window.matchMedia("(display-mode: standalone)").matches) ||
           window.navigator.standalone === true;
         if (isStandalone) return;
-
         var installed = false;
         var bar = null;
         var fill = null;
         var status = null;
         var fallbackTimer = null;
-
         function buildBar() {
           if (bar) return;
           bar = document.createElement("div");
@@ -358,19 +364,16 @@
           });
           bar.querySelector("#install-btn").addEventListener("click", onInstallTap);
         }
-
         function removeBar() {
           if (fallbackTimer) clearTimeout(fallbackTimer);
           if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
           bar = null;
         }
-
         function setProgress(percent, seconds) {
           if (!fill) return;
           fill.style.transition = "width " + seconds + "s ease";
           fill.style.width = percent + "%";
         }
-
         function finishInstalled() {
           if (installed) return;
           installed = true;
@@ -382,14 +385,12 @@
           setProgress(100, 0.5);
           setTimeout(removeBar, 2600);
         }
-
         function resetToButton() {
           if (!bar) return;
           bar.classList.remove("installing");
           setProgress(0, 0.3);
           if (status) status.textContent = "جارٍ التثبيت…";
         }
-
         function onInstallTap() {
           var promptEvent = window.__deferredInstallPrompt;
           if (!promptEvent) {
@@ -404,12 +405,8 @@
             .then(function (choice) {
               window.__deferredInstallPrompt = null;
               if (choice && choice.outcome === "accepted") {
-                /* Installing now: creep toward the end while the
-                   browser finishes; appinstalled completes the bar. */
                 setProgress(92, 9);
                 fallbackTimer = setTimeout(function () {
-                  /* No appinstalled confirmation: stay honest, do not
-                     claim success the browser never confirmed. */
                   if (status) status.textContent = "جارٍ إكمال التثبيت…";
                   setTimeout(removeBar, 5000);
                 }, 25000);
@@ -423,7 +420,6 @@
               showManualSteps();
             });
         }
-
         function showManualSteps() {
           var ua = navigator.userAgent || "";
           var isIOS =
@@ -465,14 +461,9 @@
             if (event.target === overlay) close();
           });
         }
-
         window.addEventListener("appinstalled", finishInstalled);
-
         function maybeShowBar() {
           if (installed || bar) return;
-          /* Show the bar immediately so the link feels instant; if the
-             browser then tells us the app is already installed, take
-             the bar away again. */
           buildBar();
           if (navigator.getInstalledRelatedApps) {
             navigator
@@ -486,73 +477,12 @@
               .catch(function () {});
           }
         }
-
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", maybeShowBar);
         } else {
           maybeShowBar();
         }
       })();
-    </script>
-    <script>
-      /* Belt and braces with the CSS above: stop selection and the
-         long-press context menu from ever starting outside typing
-         fields, so no copy / search bar appears like in a browser. */
-      (function () {
-        function inTypingField(target) {
-          return !!(
-            target &&
-            target.closest &&
-            target.closest("input, textarea, select, [contenteditable]")
-          );
-        }
-        document.addEventListener("selectstart", function (event) {
-          if (!inTypingField(event.target)) event.preventDefault();
-        });
-        document.addEventListener("contextmenu", function (event) {
-          if (!inTypingField(event.target)) event.preventDefault();
-        });
-        document.addEventListener("dragstart", function (event) {
-          if (!inTypingField(event.target)) event.preventDefault();
-        });
-      })();
-    </script>
-    <script>
-      /* ---- Fast start loader (2026-12-13) ----
-         The home shell above is already painted. Only now load the
-         big data files + app (async=false = download in parallel
-         from cache, execute in order: images/audio/texts, then app,
-         which captures __IMGS/__AUD/__TXT at startup). React then
-         replaces the shell in place. If a file fails (e.g. first
-         open offline before precache), say so plainly with a retry
-         instead of spinning forever. */
-      (function () {
-        var files = ["images.js", "audio1.js", "audio2.js", "texts.js", "app.js"];
-        function load() {
-          files.forEach(function (src) {
-            var s = document.createElement("script");
-            s.src = src;
-            s.async = false;
-            s.onerror = function () {
-              var root = document.querySelector("[data-generated-space-root]");
-              if (root && !window.__bootFailed) {
-                window.__bootFailed = true;
-                root.innerHTML =
-                  '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
-                  '<div style="font-size:20px;font-weight:800">البرنامج ما قدرش يكمّل فتحه</div>' +
-                  '<div style="font-size:16px">افتحه مرة واحدة وانت أونلاين، وبعدها هيفتح من غير نت على طول</div>' +
-                  '<button onclick="location.reload()" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button></div>';
-              }
-            };
-            document.head.appendChild(s);
-          });
-        }
-        if (window.requestAnimationFrame) {
-          requestAnimationFrame(function () { requestAnimationFrame(load); });
-        } else {
-          setTimeout(load, 0);
-        }
-      })();
-    </script>
+    });</script>
   </body>
 </html>
