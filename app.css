@@ -13,3 +13,28 @@
    index.html، هنا كمان عشان تفضل موجودة مع ملف الستايل نفسه.
    السكرول العادي والخط الأصفر بيشتغلوا زي ما هما. */
 html,body{overscroll-behavior-y:none}.hatch-space-root[data-generated-space-root]{overscroll-behavior-y:none}[class*="overflow-y-auto"],[class*="overflow-auto"],[class*="overflow-y-scroll"]{overscroll-behavior-y:none}
+
+/* ===== Scroll performance + 3D flip support (2026-12-13) =====
+   Long lists (محاضرات rows, حصن المسلم chapters, article cards):
+   off-screen rows skip rendering entirely until near the viewport. */
+[data-lecture-index] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 104px;
+}
+ol > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
+main article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+/* The flipping dhikr card must render fully for the 3D turn. */
+article[data-flip="1"],
+li[data-flip="1"] {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
