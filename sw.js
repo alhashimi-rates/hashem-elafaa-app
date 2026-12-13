@@ -15,7 +15,7 @@
 // (no-cors + no-referrer), verifies each one, and stores verified
 // blobs in IndexedDB ('mktbty-tts-audio'), playing from blob URLs.
 // Activate deletes the old v1/v2 TTS caches; badges reset honestly.
-const CACHE = 'al-hashemi-v24';
+const CACHE = 'al-hashemi-v25';
 // Everything needed to open and use the app offline. Keep in sync with
 // the split files index.html loads (see publish notes in al-hashimi-work).
 const SHELL = [
@@ -35,19 +35,19 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => Promise.all(
-        SHELL.map((path) =>
-          // cache:'reload' so a new version never precaches stale files
-          // from the browser HTTP cache. One missing file must not fail
-          // the whole install — runtime caching will fill any gap.
-          fetch(path, { cache: 'reload' })
-            .then((response) => {
-              if (response && response.ok) return cache.put(path, response);
-              return undefined;
-            })
-            .catch(() => undefined)
-        )
-      ))
+      // Sequential precache (2026-12-13 freeze fix): fetching + writing
+      // the whole ~13MB shell in parallel saturated slow phones right
+      // after an update and the home screen felt frozen. One file at a
+      // time; cache:'reload' so a new version never precaches stale
+      // files. One missing file must not fail the whole install.
+      .then(async (cache) => {
+        for (const path of SHELL) {
+          try {
+            const response = await fetch(path, { cache: 'reload' });
+            if (response && response.ok) await cache.put(path, response);
+          } catch (e) { /* runtime caching fills any gap */ }
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });
