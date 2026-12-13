@@ -1,7 +1,12 @@
 // ꧁ الهاشمي ꧂ service worker: serve cache instantly, update in background
 // (stale-while-revalidate) so the app opens fast even on slow data.
 // Downloaded surahs live in their own cache and are never touched here.
-const CACHE = 'al-hashemi-v5';
+// Story voice (استمع للقصة): Google TTS chunks are cached cache-first in
+// 'mktbty-tts-v1' (opaque responses; the endpoint sends no CORS header),
+// so a listened/downloaded story replays fully offline. This cache is
+// never deleted on activate.
+const CACHE = 'al-hashemi-v7';
+const TTS_CACHE = 'mktbty-tts-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -23,6 +28,20 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (url.hostname === 'translate.google.com' && url.pathname === '/translate_tts') {
+    event.respondWith(
+      caches.open(TTS_CACHE).then(async (cache) => {
+        const cached = await cache.match(request.url);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response && (response.ok || response.type === 'opaque')) {
+          try { await cache.put(request.url, response.clone()); } catch (e) { /* quota: play anyway */ }
+        }
+        return response;
+      })
+    );
+    return;
+  }
   if (url.origin !== self.location.origin) return; // audio/video streams go direct
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
