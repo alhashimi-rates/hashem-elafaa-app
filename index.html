@@ -19,7 +19,7 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css" media="print" fetchpriority="high" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=v26" media="print" fetchpriority="high" />
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -256,26 +256,80 @@
     </div>
     <script>
       (function () {
-        var files = ["images.js", "audio1.js", "audio2.js", "texts.js", "app.js"];
+        var files = ["images.js?v=v26", "audio1.js?v=v26", "audio2.js?v=v26", "texts.js?v=v26", "app.js?v=v26"];
+        // Self-healing boot (2026-12-13): mixed-version cache after rapid
+        // publishes showed the error page while ONLINE. On any shell
+        // script failure while online: clear shell caches, ask the SW to
+        // rebuild + update, reload once bypassing cache. Error page only
+        // when genuinely offline (or heal already tried this session).
+        window.__bootHeal = function () {
+          var root = document.querySelector("[data-generated-space-root]");
+          if (root) {
+            root.innerHTML =
+              '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
+              '<div class="boot-spinner"></div>' +
+              '<div style="font-size:19px;font-weight:800">جارٍ إصلاح التطبيق وتحديثه…</div></div>';
+          }
+          var done = function () {
+            try { sessionStorage.setItem("al-hashemi-healed-v26", "1"); } catch (e) {}
+            location.replace(location.pathname + "?heal=" + Date.now());
+          };
+          var jobs = [];
+          if (window.caches && caches.keys) {
+            jobs.push(caches.keys().then(function (keys) {
+              return Promise.all(keys.filter(function (k) {
+                return k.indexOf("al-hashemi-") === 0;
+              }).map(function (k) { return caches.delete(k); }));
+            }).catch(function () {}));
+          }
+          if ("serviceWorker" in navigator) {
+            jobs.push(navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (!reg) return;
+              if (reg.active) reg.active.postMessage({ type: "al-hashemi-rebuild-shell" });
+              return reg.update().catch(function () {});
+            }).catch(function () {}));
+          }
+          Promise.all(jobs).then(done, done);
+          setTimeout(done, 6000);
+        };
+        function bootError() {
+          var root = document.querySelector("[data-generated-space-root]");
+          if (root && !window.__bootFailed) {
+            window.__bootFailed = true;
+            root.innerHTML =
+              '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
+              '<div style="font-size:20px;font-weight:800">البرنامج ما قدرش يكمّل فتحه</div>' +
+              '<div style="font-size:16px">افتحه مرة واحدة وانت أونلاين، وبعدها هيفتح من غير نت على طول</div>' +
+              '<button onclick="window.__bootHeal()" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button></div>';
+          }
+        }
         function load() {
           files.forEach(function (src) {
             var s = document.createElement("script");
             s.src = src;
             s.async = false;
             s.onerror = function () {
-              var root = document.querySelector("[data-generated-space-root]");
-              if (root && !window.__bootFailed) {
-                window.__bootFailed = true;
-                root.innerHTML =
-                  '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
-                  '<div style="font-size:20px;font-weight:800">البرنامج ما قدرش يكمّل فتحه</div>' +
-                  '<div style="font-size:16px">افتحه مرة واحدة وانت أونلاين، وبعدها هيفتح من غير نت على طول</div>' +
-                  '<button onclick="location.reload()" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button></div>';
-              }
+              if (window.__bootFailed) return;
+              var healed = false;
+              try { healed = !!sessionStorage.getItem("al-hashemi-healed-v26"); } catch (e) {}
+              if (navigator.onLine && !healed) window.__bootHeal();
+              else bootError();
             };
             document.head.appendChild(s);
           });
         }
+        // Boot watchdog: a runtime error or stalled script leaves the
+        // inline skeleton forever with no message. If the app has not
+        // replaced the skeleton in time, self-heal once (online), then
+        // show the honest error. Longer leash after a heal attempt so
+        // slow connections loading ~13MB are not cut off.
+        var healedOnce = false;
+        try { healedOnce = !!sessionStorage.getItem("al-hashemi-healed-v26"); } catch (e) {}
+        setTimeout(function () {
+          if (!document.querySelector(".boot-home")) return; // app mounted
+          if (navigator.onLine && !healedOnce) window.__bootHeal();
+          else bootError();
+        }, healedOnce ? 30000 : 12000);
         if (window.requestAnimationFrame) {
           requestAnimationFrame(function () { requestAnimationFrame(load); });
         } else {
@@ -487,7 +541,7 @@
     });</script>
   <script>
       (function () {
-        var VER = "v18";
+        var VER = "v26";
         try {
           var prev = localStorage.getItem("al-hashemi-ver");
           var just = sessionStorage.getItem("al-hashemi-just-updated");
