@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v1';
+const VERSION = 'app-v2';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -29,10 +29,11 @@ const SHELL = [
   'icon-maskable.svg',
 ];
 const ESSENTIAL = ['index.html', 'app.js', 'app.css', 'texts.js', 'images.js', 'audio1.js', 'audio2.js'];
+const SMALL_SHELL = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg'];
 
-async function precache(cache) {
+async function precache(cache, list) {
   let complete = true;
-  for (const path of SHELL) {
+  for (const path of (list || SHELL)) {
     let ok = false;
     for (let attempt = 0; attempt < 3 && !ok; attempt++) {
       try {
@@ -72,7 +73,7 @@ async function shellComplete(cache) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => precache(cache))
+      .then((cache) => precache(cache, SMALL_SHELL))
       .then(() => self.skipWaiting())
   );
 });
@@ -143,9 +144,17 @@ self.addEventListener('fetch', (event) => {
         const exact = await cache.match(request);
         if (exact) return exact;
         const clean = url.pathname.split('/').pop() || 'index.html';
-        if (SHELL.includes(clean) && !url.searchParams.has('v')) {
-          const byPath = await cache.match(clean) || await caches.match(clean);
+        if (SHELL.includes(clean)) {
+          // Current cache is per-version, so a clean-path hit is this
+          // version's file even when the request is version-stamped.
+          // (Before: stamped requests always missed -> 13MB re-download
+          // on every open, deadly on slow connections.)
+          const byPath = await cache.match(clean);
           if (byPath) return byPath;
+          if (!url.searchParams.has('v')) {
+            const anyCache = await caches.match(clean);
+            if (anyCache) return anyCache;
+          }
         }
       }
 
