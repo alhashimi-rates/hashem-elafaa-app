@@ -7,20 +7,15 @@
 // Downloaded surahs / lectures / story voice live in their own caches
 // (and IndexedDB) and are NEVER deleted here — activate only removes
 // old 'al-hashemi-*' shell caches, plus the one poisoned v1 TTS cache (see below).
-// Story voice (استمع للقصة): Google TTS chunks are cached cache-first in
-// 'mktbty-tts-v2' (opaque responses; the endpoint sends no CORS header),
-// so a listened/downloaded story replays fully offline. Every TTS
-// request MUST go out with referrerPolicy 'no-referrer': Google answers
-// 404 when the Referer is the github.io site (verified 2026-12-13),
-// 200 MP3 with no Referer. The old v1 TTS cache holds those
-// 404 HTML pages stored as if they were audio ("downloaded but
-// silent"), so activate deletes it explicitly and the app now reads
-// only v2 — download badges reset honestly and stories re-download
-// as real, verified MP3. A response smaller than 4096 bytes is never
-// cached (shortest real chunk MP3 observed 15,360 B; the error page
-// is 1,724 B), so an error response can never poison v2.
-const CACHE = 'al-hashemi-v11';
-const TTS_CACHE = 'mktbty-tts-v2';
+// Story voice (استمع للقصة) does NOT pass through this worker at all
+// (2026-12-13, 4th fix): fetch() from inside the SW reached Google
+// with the site Referer, Google answered 404 (1,724 B HTML), the
+// app's size gate rejected every chunk and the download counter
+// stayed at 0 forever. The page now fetches chunks itself
+// (no-cors + no-referrer), verifies each one, and stores verified
+// blobs in IndexedDB ('mktbty-tts-audio'), playing from blob URLs.
+// Activate deletes the old v1/v2 TTS caches; badges reset honestly.
+const CACHE = 'al-hashemi-v13';
 // Everything needed to open and use the app offline. Keep in sync with
 // the split files index.html loads (see publish notes in al-hashimi-work).
 const SHELL = [
@@ -64,7 +59,7 @@ self.addEventListener('activate', (event) => {
         keys
           .filter((key) =>
             (key.startsWith('al-hashemi-') && key !== CACHE) ||
-            key === 'mktbty-tts-v1' // poisoned: 404 HTML stored as audio
+            key === 'mktbty-tts-v1' || key === 'mktbty-tts-v2' // old TTS caches: v1 poisoned 404s; v2 superseded by verified IndexedDB blobs (SW fetch carried the site Referer -> Google 404 -> size gate rejected every chunk, download counter stuck at 0)
           )
           .map((key) => caches.delete(key))
       ))
@@ -76,51 +71,27 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.hostname === 'translate.google.com' && url.pathname === '/translate_tts') {
-    event.respondWith(
-      caches.open(TTS_CACHE).then(async (cache) => {
-        const cached = await cache.match(request.url);
-        if (cached) return cached;
-        const response = await fetch(request.url, { mode: 'no-cors', referrerPolicy: 'no-referrer' });
-        if (response && (response.ok || response.type === 'opaque')) {
-          // Size gate: opaque hides the status, so a 404/429 error page
-          // looks like success. Real chunk MP3s are >= 15,360 B; error
-          // pages are ~1,724 B. Never cache anything under 4096 B — the
-          // audio element errors instead and the app evicts/retries.
-          let bigEnough = true;
-          try {
-            const blob = await response.clone().blob();
-            if (blob && blob.size < 4096) bigEnough = false;
-          } catch (e) { /* size unavailable: app-side verify still guards */ }
-          if (bigEnough) {
-            try { await cache.put(request.url, response.clone()); } catch (e) { /* quota: play anyway */ }
-          }
-        }
-        return response;
-      })
-    );
-    return;
-  }
   if (url.origin !== self.location.origin) return; // audio/video streams go direct
+  // Fast start (2026-12-13): cache-first with NO background refresh.
+  // The old handler re-downloaded and re-wrote the whole ~13MB shell
+  // on every open, competing with startup. Shell files are immutable
+  // per version: a new publish bumps CACHE above, the new worker
+  // precaches fresh files (cache:'reload') and activate deletes the
+  // old shell — so updates still arrive, just never mid-open.
+  // PUBLISH RULE: every publish MUST bump CACHE or phones keep the
+  // old shell. Downloaded lectures/surahs/story voice (IndexedDB +
+  // their own caches) are never touched here.
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(request, { ignoreSearch: true });
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            // waitUntil so the worker is not killed before the (large)
-            // shell files finish landing in the cache.
-            event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      if (cached) return cached; // instant open, online or offline
+      if (cached) return cached; // instant, online or offline
       try {
-        return await network;
+        const response = await fetch(request);
+        if (response && response.ok) {
+          event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+        }
+        return response;
       } catch (e) {
-        // Offline navigation with nothing cached for this URL: serve the
-        // app shell so the program still opens instead of hanging.
         if (request.mode === 'navigate') {
           const shell = await cache.match('index.html') || await cache.match('./');
           if (shell) return shell;
