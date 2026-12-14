@@ -1,0 +1,436 @@
+name: build-apk
+
+# Builds الهاشمي as an installable Android app: the whole web app is bundled
+# inside the APK and served to the WebView from 127.0.0.1 (a secure origin),
+# so it opens offline from the first launch and the service worker, IndexedDB
+# downloads and localStorage all work.
+on:
+  push:
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'app/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build and sign the APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+          PLAT=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)
+          AJAR="$PLAT/android.jar"
+          echo "build-tools: $BT"
+          echo "platform: $PLAT"
+
+          mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-xxxhdpi apk/assets/www apk/build
+          cp app/* apk/assets/www/
+          base64 -d icon-192.png > apk/res/mipmap-xxxhdpi/ic_launcher.png
+
+          cat > apk/res/values/strings.xml <<'STRINGS_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">الهاشمي</string>
+          </resources>
+          STRINGS_EOF
+
+          cat > apk/AndroidManifest.xml <<'MANIFEST_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.alhashimi.app"
+              android:versionCode="1"
+              android:versionName="1.0.0">
+
+              <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+              <application
+                  android:label="@string/app_name"
+                  android:icon="@mipmap/ic_launcher"
+                  android:hardwareAccelerated="true"
+                  android:usesCleartextTraffic="true"
+                  android:allowBackup="true"
+                  android:theme="@android:style/Theme.NoTitleBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:label="@string/app_name"
+                      android:launchMode="singleTask"
+                      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize|density">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          MANIFEST_EOF
+
+          cat > apk/src/com/alhashimi/app/MainActivity.java <<'MAIN_EOF'
+          package com.alhashimi.app;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.KeyEvent;
+          import android.view.ViewGroup;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+
+              private WebView web;
+              private AssetServer server;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  int port = 0;
+                  try {
+                      server = new AssetServer(getAssets());
+                      port = server.start();
+                  } catch (Exception e) {
+                      port = 0;
+                  }
+
+                  web = new WebView(this);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  s.setAllowFileAccess(false);
+                  s.setLoadWithOverviewMode(false);
+                  s.setUseWideViewPort(true);
+                  s.setSupportZoom(false);
+                  s.setBuiltInZoomControls(false);
+                  try {
+                      s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                  } catch (Throwable ignored) {
+                  }
+                  web.setWebChromeClient(new WebChromeClient());
+                  web.setWebViewClient(new WebViewClient());
+                  web.setBackgroundColor(0xFFF9CCD9);
+                  setContentView(web, new ViewGroup.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+                  if (port > 0) {
+                      web.loadUrl("http://127.0.0.1:" + port + "/index.html");
+                  } else {
+                      web.loadData("<h3 style=\"font-family:sans-serif;padding:20px\">تعذّر فتح التطبيق</h3>",
+                              "text/html; charset=utf-8", "UTF-8");
+                  }
+              }
+
+              @Override
+              public boolean onKeyDown(int keyCode, KeyEvent event) {
+                  if (keyCode == KeyEvent.KEYCODE_BACK && web != null && web.canGoBack()) {
+                      web.goBack();
+                      return true;
+                  }
+                  return super.onKeyDown(keyCode, event);
+              }
+
+              @Override
+              protected void onDestroy() {
+                  if (server != null) server.stop();
+                  if (web != null) {
+                      web.loadUrl("about:blank");
+                      web.destroy();
+                      web = null;
+                  }
+                  super.onDestroy();
+              }
+          }
+          MAIN_EOF
+
+          cat > apk/src/com/alhashimi/app/AssetServer.java <<'SERVER_EOF'
+          package com.alhashimi.app;
+
+          import android.content.res.AssetManager;
+
+          import java.io.ByteArrayOutputStream;
+          import java.io.IOException;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.net.InetAddress;
+          import java.net.ServerSocket;
+          import java.net.Socket;
+          import java.util.Locale;
+
+          /**
+           * Serves the bundled app from assets/www on 127.0.0.1.
+           *
+           * Why a local server instead of file:// : 127.0.0.1 is a secure origin for
+           * Chromium, so the app's service worker, IndexedDB (downloaded lectures and
+           * «استمع للقصة» audio) and localStorage all behave exactly as they do on the
+           * live site. file:// would break all three.
+           */
+          public class AssetServer {
+
+              private final AssetManager assets;
+              private ServerSocket server;
+              private volatile boolean running = true;
+
+              public AssetServer(AssetManager assets) {
+                  this.assets = assets;
+              }
+
+              public int start() throws IOException {
+                  server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+                  Thread t = new Thread(new Runnable() {
+                      public void run() {
+                          loop();
+                      }
+                  });
+                  t.setDaemon(true);
+                  t.start();
+                  return server.getLocalPort();
+              }
+
+              public void stop() {
+                  running = false;
+                  try {
+                      if (server != null) server.close();
+                  } catch (IOException ignored) {
+                  }
+              }
+
+              private void loop() {
+                  while (running) {
+                      try {
+                          final Socket s = server.accept();
+                          Thread t = new Thread(new Runnable() {
+                              public void run() {
+                                  try {
+                                      handle(s);
+                                  } catch (Exception ignored) {
+                                  } finally {
+                                      try {
+                                          s.close();
+                                      } catch (IOException ignored) {
+                                      }
+                                  }
+                              }
+                          });
+                          t.setDaemon(true);
+                          t.start();
+                      } catch (IOException e) {
+                          if (!running) return;
+                      }
+                  }
+              }
+
+              private static String mime(String path) {
+                  String p = path.toLowerCase(Locale.US);
+                  if (p.endsWith(".html") || p.endsWith(".htm")) return "text/html; charset=utf-8";
+                  if (p.endsWith(".js")) return "application/javascript; charset=utf-8";
+                  if (p.endsWith(".css")) return "text/css; charset=utf-8";
+                  if (p.endsWith(".json")) return "application/json; charset=utf-8";
+                  if (p.endsWith(".webmanifest")) return "application/manifest+json; charset=utf-8";
+                  if (p.endsWith(".svg")) return "image/svg+xml";
+                  if (p.endsWith(".png")) return "image/png";
+                  if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+                  if (p.endsWith(".webp")) return "image/webp";
+                  if (p.endsWith(".mp3")) return "audio/mpeg";
+                  if (p.endsWith(".m4a")) return "audio/mp4";
+                  if (p.endsWith(".woff2")) return "font/woff2";
+                  if (p.endsWith(".txt")) return "text/plain; charset=utf-8";
+                  return "application/octet-stream";
+              }
+
+              private static String decode(String s) {
+                  try {
+                      return java.net.URLDecoder.decode(s, "UTF-8");
+                  } catch (Exception e) {
+                      return s;
+                  }
+              }
+
+              private void handle(Socket socket) throws IOException {
+                  InputStream in = socket.getInputStream();
+                  StringBuilder head = new StringBuilder();
+                  int c;
+                  int newlines = 0;
+                  while ((c = in.read()) != -1) {
+                      if (c == '\n') {
+                          newlines++;
+                          if (newlines == 2) break;
+                      } else if (c != '\r') {
+                          newlines = 0;
+                      }
+                      if (head.length() < 8192) head.append((char) c);
+                  }
+                  String[] lines = head.toString().split("\r?\n");
+                  if (lines.length == 0) return;
+                  String[] parts = lines[0].split(" ");
+                  if (parts.length < 2) return;
+                  String method = parts[0];
+                  String target = parts[1];
+
+                  String range = null;
+                  for (int i = 1; i < lines.length; i++) {
+                      String l = lines[i];
+                      int colon = l.indexOf(':');
+                      if (colon > 0 && l.substring(0, colon).trim().equalsIgnoreCase("range")) {
+                          range = l.substring(colon + 1).trim();
+                      }
+                  }
+
+                  String path = target;
+                  int q = path.indexOf('?');
+                  if (q >= 0) path = path.substring(0, q);
+                  int h = path.indexOf('#');
+                  if (h >= 0) path = path.substring(0, h);
+                  path = decode(path);
+                  if (path.length() == 0 || path.equals("/")) path = "/index.html";
+                  if (path.endsWith("/")) path = path + "index.html";
+                  if (path.indexOf("..") >= 0) {
+                      respond(socket, 403, "text/plain; charset=utf-8", "forbidden".getBytes("UTF-8"), null);
+                      return;
+                  }
+
+                  byte[] body;
+                  try {
+                      body = readAsset("www" + path);
+                  } catch (IOException e) {
+                      respond(socket, 404, "text/plain; charset=utf-8", "not found".getBytes("UTF-8"), null);
+                      return;
+                  }
+
+                  String type = mime(path);
+                  if (range != null && range.startsWith("bytes=") && body.length > 0) {
+                      String spec = range.substring(6);
+                      int dash = spec.indexOf('-');
+                      int start = 0;
+                      int end = body.length - 1;
+                      try {
+                          if (dash > 0) {
+                              start = Integer.parseInt(spec.substring(0, dash).trim());
+                              String e = spec.substring(dash + 1).trim();
+                              if (e.length() > 0) end = Integer.parseInt(e);
+                          } else if (dash == 0) {
+                              int last = Integer.parseInt(spec.substring(1).trim());
+                              start = Math.max(0, body.length - last);
+                          }
+                      } catch (NumberFormatException ignored) {
+                      }
+                      if (start < 0) start = 0;
+                      if (end >= body.length) end = body.length - 1;
+                      if (start > end) {
+                          OutputStream o = socket.getOutputStream();
+                          String r = "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */"
+                                  + body.length + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                          o.write(r.getBytes("UTF-8"));
+                          o.flush();
+                          return;
+                      }
+                      int len = end - start + 1;
+                      byte[] slice = new byte[len];
+                      System.arraycopy(body, start, slice, 0, len);
+                      String extra = "Content-Range: bytes " + start + "-" + end + "/" + body.length + "\r\n";
+                      respond(socket, 206, type, slice, extra);
+                      return;
+                  }
+
+                  if (method.equals("HEAD")) {
+                      OutputStream o = socket.getOutputStream();
+                      String r = "HTTP/1.1 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: "
+                              + body.length + "\r\nAccept-Ranges: bytes\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n";
+                      o.write(r.getBytes("UTF-8"));
+                      o.flush();
+                      return;
+                  }
+                  respond(socket, 200, type, body, null);
+              }
+
+              private byte[] readAsset(String name) throws IOException {
+                  InputStream is = assets.open(name);
+                  try {
+                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                      byte[] buf = new byte[16384];
+                      int n;
+                      while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                      return bos.toByteArray();
+                  } finally {
+                      try {
+                          is.close();
+                      } catch (IOException ignored) {
+                      }
+                  }
+              }
+
+              private void respond(Socket socket, int code, String type, byte[] body, String extra)
+                      throws IOException {
+                  String reason = code == 200 ? "OK" : code == 206 ? "Partial Content" : code == 404 ? "Not Found" : "Forbidden";
+                  StringBuilder sb = new StringBuilder();
+                  sb.append("HTTP/1.1 ").append(code).append(' ').append(reason).append("\r\n");
+                  sb.append("Content-Type: ").append(type).append("\r\n");
+                  sb.append("Content-Length: ").append(body.length).append("\r\n");
+                  sb.append("Accept-Ranges: bytes\r\n");
+                  sb.append("Cache-Control: no-cache\r\n");
+                  if (extra != null) sb.append(extra);
+                  sb.append("Connection: close\r\n\r\n");
+                  OutputStream o = socket.getOutputStream();
+                  o.write(sb.toString().getBytes("UTF-8"));
+                  o.write(body);
+                  o.flush();
+              }
+          }
+          SERVER_EOF
+
+          cd apk
+          "$BT/aapt2" compile --dir res -o build/res.zip
+          "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
+            --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
+            --min-sdk-version 21 --target-sdk-version 36 \
+            --version-code 1 --version-name 1.0.0 --auto-add-overlay
+          mkdir -p build/classes build/dex
+          javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
+            -d build/classes $(find src build/gen -name '*.java')
+          "$BT/d8" --min-api 21 --lib "$AJAR" --output build/dex $(find build/classes -name '*.class')
+          cp build/base.apk unaligned.apk
+          cp build/dex/classes.dex classes.dex
+          zip -q unaligned.apk classes.dex
+          zip -qr unaligned.apk assets
+          "$BT/zipalign" -f -p 4 unaligned.apk build/aligned.apk
+          echo "$KEYSTORE_B64" | base64 -d > /tmp/release.jks
+          "$BT/apksigner" sign --ks /tmp/release.jks --ks-key-alias alhashimi \
+            --ks-pass "pass:$KEYSTORE_PASS" --key-pass "pass:$KEYSTORE_PASS" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out ../alhashimi.apk build/aligned.apk
+          cd ..
+          echo "== verify"
+          "$BT/apksigner" verify --verbose --print-certs alhashimi.apk
+          "$BT/aapt2" dump badging alhashimi.apk | head -4
+          ls -l alhashimi.apk
+
+      - name: Commit the APK
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f alhashimi.apk
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "build: alhashimi.apk 1.0.0 (minSdk 21, targetSdk 36)"
+          git push
