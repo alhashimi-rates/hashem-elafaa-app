@@ -678,6 +678,12 @@
         window.addEventListener("appinstalled", finishInstalled);
         function maybeShowBar() {
           if (installed || bar) return;
+          /* While the page is still booting there is nothing behind the bar
+             yet, so wait for the app to be on screen. */
+          if (document.documentElement.className.indexOf("app-booting") >= 0) {
+            setTimeout(maybeShowBar, 300);
+            return;
+          }
           buildBar();
           if (navigator.getInstalledRelatedApps) {
             navigator
