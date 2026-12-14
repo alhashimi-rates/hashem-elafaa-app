@@ -19,7 +19,7 @@
 //    audio seeks and plays with the network off.
 //  - Nothing here touches IndexedDB. Downloaded lectures and «استمع للقصة»
 //    audio live in the app's own stores and are never affected.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL_CACHE = 'al-hashemi-shell-' + VERSION;
 const MEDIA_CACHE = 'al-hashemi-media-v1'; // survives version bumps on purpose
 const SHELL = [
@@ -64,6 +64,27 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
+      const oldShells = keys.filter(
+        (key) => key.indexOf('al-hashemi-shell-') === 0 && key !== SHELL_CACHE
+      );
+      // A version bump must not cost the user another 13MB download: carry
+      // the already-downloaded shell files into the new cache. index.html is
+      // deliberately not carried over, so the new version's page is the one
+      // that gets served.
+      if (oldShells.length) {
+        try {
+          const dst = await caches.open(SHELL_CACHE);
+          for (const name of oldShells) {
+            const src = await caches.open(name);
+            for (const request of await src.keys()) {
+              if (/\/index\.html$|\/$/.test(request.url)) continue;
+              if (await dst.match(request)) continue;
+              const res = await src.match(request);
+              if (res) await dst.put(request, res);
+            }
+          }
+        } catch (e) {}
+      }
       await Promise.all(
         keys
           .filter(
