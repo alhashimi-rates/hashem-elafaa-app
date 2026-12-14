@@ -39,7 +39,7 @@ jobs:
           echo "platform: $PLAT"
 
           mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-anydpi-v26 apk/assets/www apk/build apk/icongen
-          cp app/* apk/assets/www/
+          cp -r app/. apk/assets/www/
 
           # APK-only patch of the bundled page: install banner off, boot gated, splash bridge
           cat > apk/patch_index.py <<'PATCH_EOF'
@@ -99,9 +99,9 @@ jobs:
             function ready() {
               if (done) return;
               done = true;
-              html.className = html.className.replace(/\\s*apk-booting\\b/, "");
               requestAnimationFrame(function () {
                 requestAnimationFrame(function () {
+              html.className = html.className.replace(/\\s*apk-booting\\b/, "");
                   try {
                     if (window.AlHashimiSplash && window.AlHashimiSplash.ready) window.AlHashimiSplash.ready();
                   } catch (e) {}
@@ -179,8 +179,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="5"
-              android:versionName="1.0.4">
+              android:versionCode="6"
+              android:versionName="1.0.5">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -282,7 +282,7 @@ jobs:
                   try {
                       String ua = s.getUserAgentString();
                       if (ua != null && ua.indexOf("AlHashimiApp") < 0) {
-                          s.setUserAgentString(ua + " AlHashimiApp/1.0.4");
+                          s.setUserAgentString(ua + " AlHashimiApp/1.0.5");
                       }
                   } catch (Throwable ignored) {
                   }
@@ -727,7 +727,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 5 --version-name 1.0.4 --auto-add-overlay
+            --version-code 6 --version-name 1.0.5 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -755,5 +755,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.4 (versionCode 5, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.5 (versionCode 6, minSdk 21, targetSdk 36)"
           git push
