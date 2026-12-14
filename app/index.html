@@ -87,6 +87,17 @@
       @media (prefers-reduced-motion: reduce) {
         .boot-spinner { animation: none; }
       }
+      /* A finished download keeps only the calm indicator (✓ + «اتحمّل»).
+         The progress bar itself is gone the moment it reaches 100%, in the
+         lecture rows and in the «تحميل الكل» card, and the row loses the
+         empty space the bar used to sit in. Nothing else is touched. */
+      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"][aria-valuenow="100"],
+      [role="progressbar"][aria-label="نسبة تقدم تحميل الكل"][aria-valuenow="100"] {
+        display: none !important;
+      }
+      div[data-lecture-index]:has([role="progressbar"][aria-label^="نسبة تحميل محاضرة"][aria-valuenow="100"]) {
+        padding-bottom: 0 !important;
+      }
       .boot-home { min-height: 100dvh; background: #f9ccd9; font-family: Tajawal, system-ui, sans-serif; color: #263238; }
       .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; }
       .boot-head .t { font-size: 26px; font-weight: 800; }
