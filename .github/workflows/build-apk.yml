@@ -38,9 +38,8 @@ jobs:
           echo "build-tools: $BT"
           echo "platform: $PLAT"
 
-          mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-xxxhdpi apk/assets/www apk/build
+          mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-anydpi-v26 apk/assets/www apk/build apk/icongen
           cp app/* apk/assets/www/
-          base64 -d icon-192.png > apk/res/mipmap-xxxhdpi/ic_launcher.png
 
           cat > apk/res/values/strings.xml <<'STRINGS_EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -49,12 +48,35 @@ jobs:
           </resources>
           STRINGS_EOF
 
+          cat > apk/res/values/colors.xml <<'COLORS_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#1d6fd1</color>
+          </resources>
+          COLORS_EOF
+
+          cat > apk/res/mipmap-anydpi-v26/ic_launcher.xml <<'ADAPTIVE_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          ADAPTIVE_EOF
+
+          cat > apk/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'ADAPTIVE_ROUND_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          ADAPTIVE_ROUND_EOF
+
           cat > apk/AndroidManifest.xml <<'MANIFEST_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="1"
-              android:versionName="1.0.0">
+              android:versionCode="2"
+              android:versionName="1.0.1">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -64,6 +86,7 @@ jobs:
               <application
                   android:label="@string/app_name"
                   android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:hardwareAccelerated="true"
                   android:usesCleartextTraffic="true"
                   android:allowBackup="true"
@@ -99,7 +122,7 @@ jobs:
           public class MainActivity extends Activity {
 
               private WebView web;
-              private AssetServer server;
+              private LocalServer server;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -107,7 +130,7 @@ jobs:
 
                   int port = 0;
                   try {
-                      server = new AssetServer(getAssets());
+                      server = new LocalServer(new AssetSource(getAssets()));
                       port = server.start();
                   } catch (Exception e) {
                       port = 0;
@@ -164,10 +187,8 @@ jobs:
           }
           MAIN_EOF
 
-          cat > apk/src/com/alhashimi/app/AssetServer.java <<'SERVER_EOF'
+          cat > apk/src/com/alhashimi/app/LocalServer.java <<'SERVER_EOF'
           package com.alhashimi.app;
-
-          import android.content.res.AssetManager;
 
           import java.io.ByteArrayOutputStream;
           import java.io.IOException;
@@ -179,21 +200,29 @@ jobs:
           import java.util.Locale;
 
           /**
-           * Serves the bundled app from assets/www on 127.0.0.1.
+           * Serves the bundled app on 127.0.0.1.
            *
            * Why a local server instead of file:// : 127.0.0.1 is a secure origin for
            * Chromium, so the app's service worker, IndexedDB (downloaded lectures and
-           * «استمع للقصة» audio) and localStorage all behave exactly as they do on the
-           * live site. file:// would break all three.
+           * «استمع للقصة» audio) and localStorage behave exactly as they do on the live
+           * site. file:// would break all three.
+           *
+           * No Android types in this class, so the whole HTTP path can be tested on a
+           * plain JVM.
            */
-          public class AssetServer {
+          public class LocalServer {
 
-              private final AssetManager assets;
+              /** Where file bytes come from: the APK's assets on a device, a folder in tests. */
+              public interface Source {
+                  byte[] read(String path) throws IOException;
+              }
+
+              private final Source source;
               private ServerSocket server;
               private volatile boolean running = true;
 
-              public AssetServer(AssetManager assets) {
-                  this.assets = assets;
+              public LocalServer(Source source) {
+                  this.source = source;
               }
 
               public int start() throws IOException {
@@ -241,7 +270,7 @@ jobs:
                   }
               }
 
-              private static String mime(String path) {
+              static String mime(String path) {
                   String p = path.toLowerCase(Locale.US);
                   if (p.endsWith(".html") || p.endsWith(".htm")) return "text/html; charset=utf-8";
                   if (p.endsWith(".js")) return "application/javascript; charset=utf-8";
@@ -259,12 +288,25 @@ jobs:
                   return "application/octet-stream";
               }
 
-              private static String decode(String s) {
+              static String decode(String s) {
                   try {
                       return java.net.URLDecoder.decode(s, "UTF-8");
                   } catch (Exception e) {
                       return s;
                   }
+              }
+
+              /** Maps a request target to the asset path it should read. */
+              static String assetPath(String target) {
+                  String path = target;
+                  int q = path.indexOf('?');
+                  if (q >= 0) path = path.substring(0, q);
+                  int h = path.indexOf('#');
+                  if (h >= 0) path = path.substring(0, h);
+                  path = decode(path);
+                  if (path.length() == 0 || path.equals("/")) path = "/index.html";
+                  if (path.endsWith("/")) path = path + "index.html";
+                  return path;
               }
 
               private void handle(Socket socket) throws IOException {
@@ -297,14 +339,7 @@ jobs:
                       }
                   }
 
-                  String path = target;
-                  int q = path.indexOf('?');
-                  if (q >= 0) path = path.substring(0, q);
-                  int h = path.indexOf('#');
-                  if (h >= 0) path = path.substring(0, h);
-                  path = decode(path);
-                  if (path.length() == 0 || path.equals("/")) path = "/index.html";
-                  if (path.endsWith("/")) path = path + "index.html";
+                  String path = assetPath(target);
                   if (path.indexOf("..") >= 0) {
                       respond(socket, 403, "text/plain; charset=utf-8", "forbidden".getBytes("UTF-8"), null);
                       return;
@@ -312,8 +347,12 @@ jobs:
 
                   byte[] body;
                   try {
-                      body = readAsset("www" + path);
+                      body = source.read(path.startsWith("/") ? path.substring(1) : path);
                   } catch (IOException e) {
+                      respond(socket, 404, "text/plain; charset=utf-8", "not found".getBytes("UTF-8"), null);
+                      return;
+                  }
+                  if (body == null) {
                       respond(socket, 404, "text/plain; charset=utf-8", "not found".getBytes("UTF-8"), null);
                       return;
                   }
@@ -364,22 +403,6 @@ jobs:
                   respond(socket, 200, type, body, null);
               }
 
-              private byte[] readAsset(String name) throws IOException {
-                  InputStream is = assets.open(name);
-                  try {
-                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                      byte[] buf = new byte[16384];
-                      int n;
-                      while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
-                      return bos.toByteArray();
-                  } finally {
-                      try {
-                          is.close();
-                      } catch (IOException ignored) {
-                      }
-                  }
-              }
-
               private void respond(Socket socket, int code, String type, byte[] body, String extra)
                       throws IOException {
                   String reason = code == 200 ? "OK" : code == 206 ? "Partial Content" : code == 404 ? "Not Found" : "Forbidden";
@@ -399,12 +422,112 @@ jobs:
           }
           SERVER_EOF
 
+          cat > apk/src/com/alhashimi/app/AssetSource.java <<'SOURCE_EOF'
+          package com.alhashimi.app;
+
+          import android.content.res.AssetManager;
+
+          import java.io.ByteArrayOutputStream;
+          import java.io.IOException;
+          import java.io.InputStream;
+
+          /** Reads the bundled web app out of the APK's assets. */
+          public class AssetSource implements LocalServer.Source {
+
+              private final AssetManager assets;
+
+              public AssetSource(AssetManager assets) {
+                  this.assets = assets;
+              }
+
+              public byte[] read(String path) throws IOException {
+                  InputStream is = assets.open("www/" + path);
+                  try {
+                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                      byte[] buf = new byte[16384];
+                      int n;
+                      while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                      return bos.toByteArray();
+                  } finally {
+                      try {
+                          is.close();
+                      } catch (IOException ignored) {
+                      }
+                  }
+              }
+          }
+          SOURCE_EOF
+
+          cat > apk/icongen/IconGen.java <<'ICONGEN_EOF'
+          import javax.imageio.ImageIO;
+          import java.awt.Graphics2D;
+          import java.awt.RenderingHints;
+          import java.awt.image.BufferedImage;
+          import java.io.File;
+
+          /**
+           * Generates the launcher icon set for the APK from the PWA's own icon files,
+           * so the Android app and the installed web app show the exact same artwork.
+           *
+           * usage: java IconGen <icon.png> <maskable.png> <res-dir>
+           *
+           * legacy icons (API 21-25) use the plain PWA icon at each density.
+           * Adaptive icons (API 26+) use the PWA's maskable icon as the foreground
+           * layer: its artwork is already inset to the safe zone, so round and squircle
+           * launcher masks never cut the book.
+           */
+          public class IconGen {
+
+              private static final String[] DENSITY = {"mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"};
+              private static final int[] LEGACY = {48, 72, 96, 144, 192};
+              private static final int[] FOREGROUND = {108, 162, 216, 324, 432};
+
+              public static void main(String[] args) throws Exception {
+                  File res = new File(args[2]);
+                  BufferedImage legacySrc = load(args[0]);
+                  BufferedImage fgSrc = load(args[1]);
+
+                  for (int i = 0; i < DENSITY.length; i++) {
+                      write(legacySrc, new File(res, "mipmap-" + DENSITY[i] + "/ic_launcher.png"), LEGACY[i]);
+                      write(fgSrc, new File(res, "mipmap-" + DENSITY[i] + "/ic_launcher_foreground.png"), FOREGROUND[i]);
+                  }
+              }
+
+              private static BufferedImage load(String path) throws Exception {
+                  BufferedImage img = ImageIO.read(new File(path));
+                  if (img == null) throw new IllegalStateException("cannot read " + path);
+                  System.out.println("source " + img.getWidth() + "x" + img.getHeight() + " " + path);
+                  return img;
+              }
+
+              private static void write(BufferedImage src, File out, int size) throws Exception {
+                  out.getParentFile().mkdirs();
+                  BufferedImage dst = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+                  Graphics2D g = dst.createGraphics();
+                  g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                  g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                  g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                  g.drawImage(src, 0, 0, size, size, null);
+                  g.dispose();
+                  ImageIO.write(dst, "png", out);
+                  System.out.println("  " + out.getPath() + " " + size + "x" + size + " " + out.length() + " bytes");
+              }
+          }
+          ICONGEN_EOF
+
           cd apk
+          echo "== launcher icons from the PWA icon files (the repo stores them base64-encoded)"
+          base64 -d ../icon-512.png > build/icon-master.png
+          base64 -d ../icon-maskable-512.png > build/icon-maskable.png
+          javac -d build/icongen icongen/IconGen.java
+          java -cp build/icongen IconGen build/icon-master.png build/icon-maskable.png res
+
+          echo "== aapt2"
           "$BT/aapt2" compile --dir res -o build/res.zip
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 1 --version-name 1.0.0 --auto-add-overlay
+            --version-code 2 --version-name 1.0.1 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -422,7 +545,7 @@ jobs:
           cd ..
           echo "== verify"
           "$BT/apksigner" verify --verbose --print-certs alhashimi.apk
-          "$BT/aapt2" dump badging alhashimi.apk | head -4
+          "$BT/aapt2" dump badging alhashimi.apk | grep -E "^package:|sdkVersion|application-label:"
           ls -l alhashimi.apk
 
       - name: Commit the APK
@@ -432,5 +555,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.0 (minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.1 (versionCode 2, minSdk 21, targetSdk 36)"
           git push
