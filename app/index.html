@@ -87,16 +87,52 @@
       @media (prefers-reduced-motion: reduce) {
         .boot-spinner { animation: none; }
       }
-      /* A finished download keeps only the calm indicator (✓ + «اتحمّل»).
-         The progress bar itself is gone the moment it reaches 100%, in the
-         lecture rows and in the «تحميل الكل» card, and the row loses the
-         empty space the bar used to sit in. Nothing else is touched. */
+      /* Download progress in the lecture list.
+         While a lecture is downloading, a thin bar sits in the row's bottom
+         space: it starts red and turns green as it fills, with the percentage
+         printed above it. When the download finishes the bar disappears
+         completely, the row loses the space it used, and only the green ✓ and
+         «اتحمّلت» remain. The «تحميل الكل» card gets the same red-to-green
+         fill; its number is the «جارٍ تحميل الكل… N من M» and «X%» line the
+         card already shows next to the bar. */
       [role="progressbar"][aria-label^="نسبة تحميل محاضرة"][aria-valuenow="100"],
       [role="progressbar"][aria-label="نسبة تقدم تحميل الكل"][aria-valuenow="100"] {
         display: none !important;
       }
       div[data-lecture-index]:has([role="progressbar"][aria-label^="نسبة تحميل محاضرة"][aria-valuenow="100"]) {
         padding-bottom: 0 !important;
+      }
+      /* red at the start edge, green at the growing tip: the fill is painted
+         with a gradient the width of the track and clipped by its own width,
+         so the colour follows the percentage. */
+      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"] > div,
+      [role="progressbar"][aria-label="نسبة تقدم تحميل الكل"] > div {
+        background-image: linear-gradient(to left, #e05252 0%, #f2a33c 55%, #2fbf71 100%) !important;
+        background-repeat: no-repeat !important;
+        background-position: right center !important;
+        background-size: min(calc(100vw - 4.5rem), 37.5rem) 100% !important;
+      }
+      /* sit the bar in the empty space at the bottom of the row instead of
+         over the title (the app's own bottom-2 lands 52px up on phones) */
+      div[data-lecture-index] > div:has(> [role="progressbar"][aria-label^="نسبة تحميل محاضرة"]) {
+        bottom: 6px !important;
+      }
+      /* the percentage above the bar, right-aligned */
+      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"] {
+        overflow: visible !important;
+        position: relative !important;
+      }
+      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"]::after {
+        content: attr(aria-valuenow) "%";
+        position: absolute;
+        right: 0;
+        top: -13px;
+        font-family: Tajawal, system-ui, sans-serif;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1;
+        color: #1d7a46;
+        direction: ltr;
       }
       .boot-home { min-height: 100dvh; background: #f9ccd9; font-family: Tajawal, system-ui, sans-serif; color: #263238; }
       .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; }
