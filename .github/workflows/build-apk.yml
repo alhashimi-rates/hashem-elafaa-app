@@ -54,15 +54,13 @@ jobs:
                MainActivity, plus the 127.0.0.1 origin the APK serves from), and a style
                rule keeps both hidden anyway.
 
-            2. No intermediate UI: the boot skeleton (.boot-home) and the app's own
-               «جارٍ التحميل…» state used to be visible for about a second before the
-               real home appeared. In the APK the page body stays invisible until the
-               real UI is ready, and a native splash (black + app icon) covers the
-               WebView until then. The reveal happens when the boot skeleton is gone,
-               the loading text is gone and the fonts are in; it is capped at 6.5s, and
-               a CSS animation reveals the page at 7s even if this script never runs.
-               Once revealed, the page calls window.AlHashimiSplash.ready() so the native
-               side can fade its splash out (it has its own 8s timeout).
+            2. No empty or half-built frame: the WebView is covered in black (the same
+               black as the native splash) from the first byte, and the cover is removed
+               only when the app has really drawn its home — root has content, no
+               «جارٍ التحميل…» pending state, and the page's own boot gate (if this
+               version of the page has one) has finished. Then the page calls
+               window.AlHashimiSplash.ready() so the native splash fades out; the native
+               side has its own 8s timeout, and this script gives up after 7s.
 
           usage: python3 patch_index.py <index.html>
           """
@@ -80,34 +78,25 @@ jobs:
               '<style id="apk-install-hide">\n'
               "/* APK only: the app is already installed, so never offer to install it. */\n"
               "#install-bar, #install-sheet-overlay { display: none !important; }\n"
-              "/* APK only: nothing is painted until the real UI is ready (see the\n"
-              "   apk-booting class and the reveal animation below). */\n"
+              "/* APK only: black cover, the same black as the native splash, until the\n"
+              "   real home is on screen. */\n"
               "html.apk-booting, html.apk-booting body { background: #000 !important; }\n"
-              "/* a black cover over the whole viewport: nothing shows through while the\n"
-              "   app is still booting, whatever paints behind it */\n"
               "html.apk-booting::before { content: \"\"; position: fixed; inset: 0;\n"
               "  background: #000; z-index: 2147483647; }\n"
-              "html.apk-booting body > * { visibility: hidden; "
-              "animation: apk-reveal 1ms linear 7s forwards; }\n"
-              "@keyframes apk-reveal { to { visibility: visible; } }\n"
               "</style>\n"
           )
 
           HEAD_SCRIPT = """<script id="apk-splash-bridge">
-          /* APK only: hold the page back until the real UI is ready, then reveal it and
-             tell the native splash to fade out. */
+          /* APK only: keep the WebView black until the app's home is really drawn, then
+             tell the native splash it can fade out. */
           (function () {
-            var html = document.documentElement;
             var APK = /AlHashimiApp/.test(navigator.userAgent || "") || location.hostname === "127.0.0.1";
             if (!APK) return;
+            var html = document.documentElement;
             html.className += " apk-booting";
 
-            var done = false, t0 = Date.now(), fontsOk = !(document.fonts && document.fonts.ready);
-            if (document.fonts && document.fonts.ready) {
-              document.fonts.ready.then(function () { fontsOk = true; }, function () { fontsOk = true; });
-            }
-
-            function reveal() {
+            var done = false;
+            function ready() {
               if (done) return;
               done = true;
               html.className = html.className.replace(/\\s*apk-booting\\b/, "");
@@ -120,28 +109,21 @@ jobs:
               });
             }
 
-            function stillLoading() {
-              var els = document.body.querySelectorAll("p,div,span");
+            function appReady() {
+              if (html.className.indexOf("app-booting") >= 0) return false;
+              var root = document.querySelector("[data-generated-space-root]");
+              if (!root || !root.children.length) return false;
+              var els = root.querySelectorAll("p,div,span");
               for (var i = 0; i < els.length; i++) {
                 if (els[i].childElementCount) continue;
                 var t = (els[i].textContent || "").trim();
-                if (t === "جارٍ التحميل…" || t === "جارٍ التحميل" || t === "جارٍ الفتح…") return true;
+                if (t === "جارٍ التحميل…" || t === "جارٍ التحميل") return false;
               }
-              return false;
-            }
-
-            function check() {
-              if (done) return true;
-              if (Date.now() - t0 > 6500) { reveal(); return true; }
-              if (!document.body) return false;
-              if (document.querySelector(".boot-home")) return false;
-              if (!fontsOk) return false;
-              if (stillLoading()) return false;
-              reveal();
               return true;
             }
 
-            var iv = setInterval(function () { if (check()) clearInterval(iv); }, 100);
+            var iv = setInterval(function () { if (appReady()) { clearInterval(iv); ready(); } }, 50);
+            setTimeout(function () { clearInterval(iv); ready(); }, 7000);
           })();
           </script>
           """
@@ -159,7 +141,7 @@ jobs:
           html = html.replace("</head>", HEAD_STYLE + HEAD_SCRIPT + "</head>", 1)
 
           path.write_text(html, encoding="utf-8")
-          print("patched %s: install banner off, boot gated, splash bridge in (%d chars)" % (path, len(html)))
+          print("patched %s: banner off, black cover, splash bridge (%d chars)" % (path, len(html)))
           PATCH_EOF
           python3 apk/patch_index.py apk/assets/www/index.html
 
@@ -197,8 +179,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="4"
-              android:versionName="1.0.3">
+              android:versionCode="5"
+              android:versionName="1.0.4">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -300,7 +282,7 @@ jobs:
                   try {
                       String ua = s.getUserAgentString();
                       if (ua != null && ua.indexOf("AlHashimiApp") < 0) {
-                          s.setUserAgentString(ua + " AlHashimiApp/1.0.3");
+                          s.setUserAgentString(ua + " AlHashimiApp/1.0.4");
                       }
                   } catch (Throwable ignored) {
                   }
@@ -745,7 +727,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 4 --version-name 1.0.3 --auto-add-overlay
+            --version-code 5 --version-name 1.0.4 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -773,5 +755,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.3 (versionCode 4, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.4 (versionCode 5, minSdk 21, targetSdk 36)"
           git push
