@@ -1,0 +1,148 @@
+name: split-media
+
+# One-time migration: the app used to carry every image and sound as base64
+# inside images.js / audio1.js / audio2.js (13MB before the first paint).
+# This splits them into real files under app/img/ and app/aud/ and rewrites the
+# three scripts to point at them, so a first visit only downloads the code
+# (~1.4MB gzipped) plus the few images the screen actually shows.
+#
+# Safe to run again: if the arrays already hold URLs it does nothing.
+on:
+  push:
+    paths:
+      - '.github/workflows/split-media.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Split the base64 media out of the shell
+        run: |
+          set -euo pipefail
+          cat > /tmp/split_media.py <<'SPLIT_EOF'
+          """Split the base64 media out of images.js / audio1.js / audio2.js.
+
+          Before:  window.__IMGS = ["data:image/jpeg;base64,....", ...]   (3.3 MB)
+                   window.__AUD  = ["data:audio/mpeg;base64,....", ...]   (4.6 MB)
+
+          After:   window.__IMGS = ["img/0.jpg", "img/1.jpg", ...]        (a few KB)
+                   window.__AUD  = ["aud/0.mp3", ...]
+          and the real files sit in app/img/ and app/aud/, so the browser downloads only
+          the images and sounds a screen actually shows.
+
+          usage: python3 split_media.py <app-dir>
+          """
+          import base64
+          import json
+          import pathlib
+          import re
+          import sys
+
+          EXT = {
+              'image/jpeg': 'jpg',
+              'image/jpg': 'jpg',
+              'image/png': 'png',
+              'image/webp': 'webp',
+              'image/gif': 'gif',
+              'image/svg+xml': 'svg',
+              'audio/mpeg': 'mp3',
+              'audio/mp3': 'mp3',
+              'audio/mp4': 'm4a',
+              'audio/aac': 'm4a',
+              'audio/ogg': 'ogg',
+              'audio/wav': 'wav',
+              'audio/x-wav': 'wav',
+          }
+
+          app = pathlib.Path(sys.argv[1])
+          DATA_URL = re.compile(r'^data:([a-z0-9.+/-]+);base64,(.*)$', re.S)
+
+
+          def parse_array(text, marker):
+              i = text.index(marker) + len(marker)
+              tail = text[i:]
+              start = tail.index('[')
+              # find the matching closing bracket of the array
+              depth = 0
+              for n, ch in enumerate(tail[start:]):
+                  if ch == '[':
+                      depth += 1
+                  elif ch == ']':
+                      depth -= 1
+                      if depth == 0:
+                          return json.loads(tail[start:start + n + 1])
+              raise SystemExit('unterminated array for ' + marker)
+
+
+          def dump(items, out_dir, prefix, counter_start=0):
+              out_dir.mkdir(parents=True, exist_ok=True)
+              urls = []
+              total = 0
+              for n, item in enumerate(items):
+                  m = DATA_URL.match(item.strip())
+                  if not m:
+                      # already a url / unexpected: keep as is
+                      urls.append(item)
+                      continue
+                  mime, b64 = m.group(1), m.group(2)
+                  ext = EXT.get(mime, 'bin')
+                  name = '%s%d.%s' % (prefix, counter_start + n, ext)
+                  blob = base64.b64decode(b64)
+                  (out_dir / name).write_bytes(blob)
+                  total += len(blob)
+                  urls.append('%s/%s' % (out_dir.name, name))
+              return urls, total
+
+
+          raw_imgs = (app / 'images.js').read_text(encoding='utf-8')
+          if 'data:' not in raw_imgs and 'data:' not in (app / 'audio1.js').read_text(encoding='utf-8'):
+              print('already split: nothing to do')
+              raise SystemExit(0)
+
+          imgs = parse_array(raw_imgs, 'window.__IMGS=')
+          img_urls, img_bytes = dump(imgs, app / 'img', '')
+
+          aud1 = parse_array((app / 'audio1.js').read_text(encoding='utf-8'), 'window.__AUD=')
+          aud2_text = (app / 'audio2.js').read_text(encoding='utf-8')
+          aud2 = parse_array(aud2_text, 'concat(')
+          aud_urls, aud_bytes = dump(aud1, app / 'aud', '', 0)
+          aud_urls2, aud_bytes2 = dump(aud2, app / 'aud', '', len(aud1))
+
+          (app / 'images.js').write_text(
+              'window.__IMGS=' + json.dumps(img_urls, ensure_ascii=False) + ';\n', encoding='utf-8')
+          (app / 'audio1.js').write_text(
+              'window.__AUD=' + json.dumps(aud_urls, ensure_ascii=False) + ';\n', encoding='utf-8')
+          (app / 'audio2.js').write_text(
+              'window.__AUD=window.__AUD.concat(' + json.dumps(aud_urls2, ensure_ascii=False) + ');\n',
+              encoding='utf-8')
+
+          # indexes the service worker uses to top up its cache in the background
+          (app / 'img' / 'index.json').write_text(json.dumps(sorted(p.name for p in (app / 'img').iterdir() if p.name != 'index.json')), encoding='utf-8')
+          (app / 'aud' / 'index.json').write_text(json.dumps(sorted(p.name for p in (app / 'aud').iterdir() if p.name != 'index.json')), encoding='utf-8')
+
+          print('images: %d files, %.1f MB' % (len(img_urls), img_bytes / 1e6))
+          print('audio:  %d files, %.1f MB' % (len(aud_urls) + len(aud_urls2), (aud_bytes + aud_bytes2) / 1e6))
+          for f in ['images.js', 'audio1.js', 'audio2.js']:
+              print('%-10s %d bytes' % (f, (app / f).stat().st_size))
+          SPLIT_EOF
+          python3 /tmp/split_media.py app
+          echo "== result"
+          ls app/img | wc -l
+          ls app/aud | wc -l
+          ls -l app/images.js app/audio1.js app/audio2.js
+
+      - name: Commit the split
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/img app/aud app/images.js app/audio1.js app/audio2.js
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "perf: serve images and audio as real files instead of base64 in the shell"
+          git push
