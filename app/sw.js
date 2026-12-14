@@ -19,7 +19,7 @@
 //    audio seeks and plays with the network off.
 //  - Nothing here touches IndexedDB. Downloaded lectures and «استمع للقصة»
 //    audio live in the app's own stores and are never affected.
-const VERSION = 'v4';
+const VERSION = 'v6';
 const SHELL_CACHE = 'al-hashemi-shell-' + VERSION;
 const MEDIA_CACHE = 'al-hashemi-media-v1'; // survives version bumps on purpose
 const SHELL = [
