@@ -41,6 +41,56 @@ jobs:
           mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-anydpi-v26 apk/assets/www apk/build apk/icongen
           cp app/* apk/assets/www/
 
+          # APK-only patch: no «ثبّت التطبيق» banner inside the app (the site keeps it)
+          cat > apk/patch_index.py <<'PATCH_EOF'
+          """APK-only patch: hide the PWA install banner inside the Android app.
+
+          The web app shows an install bar («ثبّت تطبيق الهاشمي») with a manual-steps
+          sheet. Inside the APK that is pointless — the app is already installed — so the
+          build patches the bundled copy of index.html:
+
+            1. the app's own standalone guard also treats the APK as installed
+               (user-agent marker added by MainActivity, plus the 127.0.0.1 origin), and
+            2. a tiny style rule keeps #install-bar / #install-sheet-overlay hidden
+               no matter what the guard does later.
+
+          The site itself is untouched: this runs only on the copy inside apk/assets/www.
+          usage: python3 patch_index.py <index.html>
+          """
+          import sys
+          import pathlib
+
+          GUARD = "          window.navigator.standalone === true;"
+          PATCHED = (
+              "          window.navigator.standalone === true ||\n"
+              "          /AlHashimiApp/.test(navigator.userAgent || \"\") ||\n"
+              "          location.hostname === \"127.0.0.1\";"
+          )
+
+          STYLE = (
+              '<style id="apk-install-hide">\n'
+              "/* APK only: the app is already installed, so never offer to install it. */\n"
+              "#install-bar, #install-sheet-overlay { display: none !important; }\n"
+              "</style>\n"
+          )
+
+          path = pathlib.Path(sys.argv[1])
+          html = path.read_text(encoding="utf-8")
+
+          count = html.count(GUARD)
+          if count != 1:
+              raise SystemExit("expected exactly one standalone guard, found %d in %s" % (count, path))
+          html = html.replace(GUARD, PATCHED)
+
+          if "</head>" not in html:
+              raise SystemExit("no </head> in %s" % path)
+          html = html.replace("</head>", STYLE + "</head>", 1)
+
+          path.write_text(html, encoding="utf-8")
+          print("patched %s: install banner disabled for the APK (%d bytes)" % (path, len(html)))
+          PATCH_EOF
+          python3 apk/patch_index.py apk/assets/www/index.html
+
           cat > apk/res/values/strings.xml <<'STRINGS_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -142,6 +192,14 @@ jobs:
                   s.setDomStorageEnabled(true);
                   s.setDatabaseEnabled(true);
                   s.setMediaPlaybackRequiresUserGesture(false);
+                  // marker the bundled page uses to know it runs inside the APK
+                  try {
+                      String ua = s.getUserAgentString();
+                      if (ua != null && ua.indexOf("AlHashimiApp") < 0) {
+                          s.setUserAgentString(ua + " AlHashimiApp/1.0.2");
+                      }
+                  } catch (Throwable ignored) {
+                  }
                   s.setAllowFileAccess(false);
                   s.setLoadWithOverviewMode(false);
                   s.setUseWideViewPort(true);
