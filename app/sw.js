@@ -1,185 +1,264 @@
-// ꧁ الهاشمي ꧂ service worker v26: self-healing boot.
-// Rapid publishes + CDN lag left phones with mixed-version shell files
-// (new index + old/missing app.js) and the pink boot-error page while
-// ONLINE. Rules now:
-//  - Install precaches sequentially with cache-bust + retries and
-//    records completeness; activate deletes old shell caches ONLY if
-//    the new precache is complete (otherwise old cache stays as a
-//    fallback source, never deleted under a broken new shell).
-//  - Navigation is network-first (short timeout) with cache fallback
-//    only when the network fails/times out (truly offline).
-//  - Shell assets are version-stamped (?v=26 in index.html): a mixed
-//    cache simply misses and fetches fresh from network.
-//  - ?heal= requests bypass cache entirely (boot self-heal reload).
-// Downloaded surahs/lectures/story voice live in their own caches and
-// IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v2';
-const CACHE = 'al-hashemi-' + VERSION;
+// ꧁ الهاشمي ꧂ service worker — v3 (2026-12-13).
+//
+// What was wrong before (v2 and earlier): the page gave up after 12s (30s
+// after a heal), wiped every al-hashemi-* cache and reloaded with ?heal=,
+// which forced a full re-download of the ~13MB shell. On any phone whose
+// connection needs more than 12s for 13MB that is an endless loop: splash →
+// «جارٍ إصلاح التطبيق وتحديثه» → splash. The shell cache also served
+// clean-path hits, so a fresh index.html could pair with a stale app.js.
+//
+// Rules now:
+//  - Shell entries are cached under their EXACT request URL, including the
+//    ?v= stamp. A new index.html (new stamp) can never pair with an old
+//    app.js: it misses and fetches fresh. BUMP BOTH ?v= in index.html AND
+//    VERSION here on every deploy.
+//  - Navigation is cache-first (instant open, works offline) and revalidates
+//    index.html in the background, so the next open picks up a new version.
+//  - Media (img/, aud/) lives in its own cache that is never deleted by a
+//    version change, is served cache-first with Range support so downloaded
+//    audio seeks and plays with the network off.
+//  - Nothing here touches IndexedDB. Downloaded lectures and «استمع للقصة»
+//    audio live in the app's own stores and are never affected.
+const VERSION = 'v3';
+const SHELL_CACHE = 'al-hashemi-shell-' + VERSION;
+const MEDIA_CACHE = 'al-hashemi-media-v1'; // survives version bumps on purpose
 const SHELL = [
-  './',
   'index.html',
-  'app.js',
   'app.css',
   'texts.js',
   'images.js',
   'audio1.js',
   'audio2.js',
+  'app.js',
   'manifest.webmanifest',
   'icon.svg',
   'icon-maskable.svg',
 ];
-const ESSENTIAL = ['index.html', 'app.js', 'app.css', 'texts.js', 'images.js', 'audio1.js', 'audio2.js'];
-const SMALL_SHELL = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg'];
-
-async function precache(cache, list) {
-  let complete = true;
-  for (const path of (list || SHELL)) {
-    let ok = false;
-    for (let attempt = 0; attempt < 3 && !ok; attempt++) {
-      try {
-        const bust = path + (path.includes('?') ? '&' : '?') + 'v=' + VERSION + '&r=' + attempt;
-        const response = await fetch(bust, { cache: 'reload' });
-        if (response && response.ok) {
-          await cache.put(path, response);
-          ok = true;
-        }
-      } catch (e) { /* retry */ }
-    }
-    if (!ok && ESSENTIAL.includes(path)) complete = false;
-  }
-  try {
-    await cache.put('__shell_version__', new Response(
-      JSON.stringify({ version: VERSION, complete }),
-      { headers: { 'Content-Type': 'application/json' } }
-    ));
-  } catch (e) {}
-  return complete;
-}
-
-async function shellComplete(cache) {
-  try {
-    const meta = await cache.match('__shell_version__');
-    if (meta) {
-      const data = await meta.clone().json();
-      if (data && data.complete) return true;
-    }
-  } catch (e) {}
-  for (const path of ESSENTIAL) {
-    if (!(await cache.match(path))) return false;
-  }
-  return true;
-}
+const CRITICAL = ['index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg'];
+const MEDIA_EXT = /\.(mp3|m4a|ogg|wav|jpg|jpeg|png|webp|gif|svg|woff2?)$/i;
+// Everything below is relative to wherever this worker is mounted, so the
+// same file works at /app/ or at a site root.
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => precache(cache, SMALL_SHELL))
-      .then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      // Only the tiny critical set blocks install; the ~13MB shell is cached
+      // as the page loads it (and topped up by the 'fill' message below), so
+      // a slow connection can never leave the worker half-installed.
+      await Promise.all(
+        CRITICAL.map(async (path) => {
+          try {
+            const res = await fetch(path, { cache: 'reload' });
+            if (res && res.ok && res.status === 200) await cache.put(path, res);
+          } catch (e) {}
+        })
+      );
+      await self.skipWaiting();
+    })()
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE);
-      const complete = await shellComplete(cache);
-      if (complete) {
-        const keys = await caches.keys();
-        await Promise.all(
-          keys
-            .filter((key) =>
-              (key.startsWith('al-hashemi-') && key !== CACHE) ||
-              key === 'mktbty-tts-v1' || key === 'mktbty-tts-v2'
-            )
-            .map((key) => caches.delete(key))
-        );
-      }
-      // Incomplete new shell: keep old caches as fallback; the fetch
-      // handler searches them and the page self-heals online.
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter(
+            (key) =>
+              key.indexOf('al-hashemi-') === 0 &&
+              key !== SHELL_CACHE &&
+              key !== MEDIA_CACHE
+          )
+          .map((key) => caches.delete(key))
+      );
       await self.clients.claim();
     })()
   );
 });
 
-function withTimeout(promise, ms) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
-  ]);
+async function cacheShell(request) {
+  const cache = await caches.open(SHELL_CACHE);
+  try {
+    const res = await fetch(request);
+    // Never store a partial or an error page as the app.
+    if (res && res.ok && res.status === 200) {
+      cache.put(request, res.clone()).catch(() => {});
+    }
+    return res;
+  } catch (e) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    throw e;
+  }
+}
+
+function revalidateIndex() {
+  return fetch('index.html', { cache: 'no-cache' })
+    .then(async (res) => {
+      if (!res || !res.ok || res.status !== 200) return;
+      const cache = await caches.open(SHELL_CACHE);
+      await cache.put('index.html', res.clone());
+    })
+    .catch(() => {});
+}
+
+async function handleNavigation(event) {
+  const cache = await caches.open(SHELL_CACHE);
+  const cached = await cache.match('index.html');
+  event.waitUntil(revalidateIndex());
+  if (cached) return cached;
+  try {
+    const res = await fetch(event.request, { cache: 'no-cache' });
+    if (res && res.ok) cache.put('index.html', res.clone()).catch(() => {});
+    return res;
+  } catch (e) {
+    const any = await caches.match('index.html');
+    if (any) return any;
+    throw e;
+  }
+}
+
+function rangeFromCache(request, response) {
+  const range = request.headers.get('range');
+  if (!range || response.status !== 200) return response;
+  return response.arrayBuffer().then((buf) => {
+    const size = buf.byteLength;
+    const m = /bytes=(\d*)-(\d*)/.exec(range);
+    let start = m && m[1] ? parseInt(m[1], 10) : 0;
+    let end = m && m[2] ? parseInt(m[2], 10) : size - 1;
+    if (!isFinite(start) || start < 0) start = 0;
+    if (!isFinite(end) || end >= size) end = size - 1;
+    if (start > end) {
+      return new Response(null, {
+        status: 416,
+        headers: { 'Content-Range': 'bytes */' + size },
+      });
+    }
+    const slice = buf.slice(start, end + 1);
+    return new Response(slice, {
+      status: 206,
+      statusText: 'Partial Content',
+      headers: {
+        'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream',
+        'Content-Range': 'bytes ' + start + '-' + end + '/' + size,
+        'Content-Length': String(slice.byteLength),
+        'Accept-Ranges': 'bytes',
+      },
+    });
+  });
+}
+
+async function handleMedia(event) {
+  const request = event.request;
+  const cache = await caches.open(MEDIA_CACHE);
+  const key = request.url.split('#')[0];
+  const hit = await cache.match(key);
+  if (hit) return rangeFromCache(request, hit);
+  try {
+    // Fetch the whole file (no Range) so a partial is never cached, then
+    // answer the range the player actually asked for.
+    const res = await fetch(key, { credentials: 'same-origin' });
+    if (res && res.ok && res.status === 200) {
+      cache.put(key, res.clone()).catch(() => {});
+    }
+    return rangeFromCache(request, res);
+  } catch (e) {
+    const any = await cache.match(key);
+    if (any) return rangeFromCache(request, any);
+    throw e;
+  }
 }
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
+  const request = event.request;
   if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // streams direct
-  const heal = url.searchParams.has('heal');
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch (e) {
+    return;
+  }
+  if (url.origin !== self.location.origin) return; // streams, TTS, archive.org: direct
+  if (url.pathname.indexOf(SCOPE_PATH) !== 0) return;
 
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
-
-      if (request.mode === 'navigate') {
-        // Network-first: a fresh index can never pair with a stale
-        // shell unnoticed; cache only when network truly fails.
-        try {
-          const response = await withTimeout(
-            fetch(request, { cache: heal ? 'reload' : 'no-cache' }), 3500);
-          if (response && response.ok) {
-            event.waitUntil(cache.put('index.html', response.clone()).catch(() => {}));
-          }
-          return response;
-        } catch (e) {
-          const shell = await cache.match('index.html') || await cache.match('./') ||
-            await caches.match('index.html');
-          if (shell) return shell;
-          throw e;
-        }
-      }
-
-      if (!heal) {
-        // Exact match first (version-stamped assets), then clean path
-        // in this cache, then any older shell cache (mixed-version
-        // fallback instead of a boot failure).
-        const exact = await cache.match(request);
-        if (exact) return exact;
-        const clean = url.pathname.split('/').pop() || 'index.html';
-        if (SHELL.includes(clean)) {
-          // Current cache is per-version, so a clean-path hit is this
-          // version's file even when the request is version-stamped.
-          // (Before: stamped requests always missed -> 13MB re-download
-          // on every open, deadly on slow connections.)
-          const byPath = await cache.match(clean);
-          if (byPath) return byPath;
-          if (!url.searchParams.has('v')) {
-            const anyCache = await caches.match(clean);
-            if (anyCache) return anyCache;
-          }
-        }
-      }
-
-      try {
-        const response = await fetch(request, heal ? { cache: 'reload' } : undefined);
-        if (response && response.ok) {
-          const clean = url.pathname.split('/').pop();
-          if (SHELL.includes(clean)) {
-            event.waitUntil(cache.put(clean, response.clone()).catch(() => {}));
-          }
-        }
-        return response;
-      } catch (e) {
-        const clean = url.pathname.split('/').pop();
-        const fallback = await cache.match(clean) || await caches.match(clean);
-        if (fallback) return fallback;
-        throw e;
-      }
-    })()
-  );
+  if (request.mode === 'navigate') {
+    event.respondWith(handleNavigation(event));
+    return;
+  }
+  const name = url.pathname.split('/').pop() || 'index.html';
+  if (SHELL.indexOf(name) >= 0) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(SHELL_CACHE);
+        const hit = await cache.match(request);
+        if (hit) return hit;
+        return cacheShell(request);
+      })()
+    );
+    return;
+  }
+  const rel = url.pathname.slice(SCOPE_PATH.length);
+  if (MEDIA_EXT.test(name) || rel.indexOf('img/') === 0 || rel.indexOf('aud/') === 0) {
+    event.respondWith(handleMedia(event));
+    return;
+  }
+  event.respondWith(fetch(request).catch(() => caches.match(request)));
 });
 
-// Page asks us to rebuild the shell cache from network (self-heal).
+/* After the app mounts, the page asks for a fill, passing the exact URLs it
+   loaded (including the ?v= stamp), so the worker stores them under the same
+   keys the page will ask for next time. That is what makes the second open
+   instant and the app fully usable with no network, even if this visit ends
+   early. */
+async function fill(urls) {
+  const cache = await caches.open(SHELL_CACHE);
+  const list = ['index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg']
+    .concat(Array.isArray(urls) ? urls : []);
+  for (const path of list) {
+    const key = new URL(path, self.registration.scope).href;
+    if (await cache.match(key)) continue;
+    try {
+      const res = await fetch(key, { cache: 'force-cache' });
+      if (res && res.ok && res.status === 200) await cache.put(key, res);
+    } catch (e) {}
+  }
+  const media = await caches.open(MEDIA_CACHE);
+  for (const dir of ['img/', 'aud/']) {
+    try {
+      const index = await fetch(dir + 'index.json', { cache: 'force-cache' });
+      if (!index || !index.ok) continue;
+      const names = await index.json();
+      for (const name of names) {
+        const key = new URL(dir + name, self.registration.scope).href;
+        if (await media.match(key)) continue;
+        const res = await fetch(key, { cache: 'force-cache' });
+        if (res && res.ok && res.status === 200) await media.put(key, res);
+      }
+    } catch (e) {}
+  }
+}
+
+/* Last resort, asked for by the page only when a shell file would not load
+   even after retries: drop every older al-hashemi cache (never the media one)
+   and re-fetch the shell. Bounded: the page only asks once per session. */
+async function hardReset() {
+  const keys = await caches.keys();
+  await Promise.all(
+    keys
+      .filter((key) => key.indexOf('al-hashemi-') === 0 && key !== SHELL_CACHE && key !== MEDIA_CACHE)
+      .map((key) => caches.delete(key))
+  );
+  await caches.delete(SHELL_CACHE);
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'al-hashemi-rebuild-shell') {
-    event.waitUntil(caches.open(CACHE).then((cache) => precache(cache)));
+  const data = event.data || {};
+  if (data.type === 'al-hashemi-fill') {
+    event.waitUntil(fill(data.urls));
+  } else if (data.type === 'al-hashemi-hard-reset') {
+    event.waitUntil(hardReset());
   }
 });
