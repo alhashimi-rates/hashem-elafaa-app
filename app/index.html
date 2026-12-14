@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="app-booting">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
@@ -301,10 +301,19 @@
         cursor: pointer;
       }
     </style>
+    <style id="boot-gate">
+      /* First paint is the real app. Nothing is drawn until React mounts:
+         the root stays hidden and the page background stays plain, so no
+         half-built screen (skeleton grid, progress bar, pink flash) can
+         ever appear. The class is removed in the loader the moment the app
+         puts its first element into the root. */
+      html.app-booting,
+      html.app-booting body { background: #ffffff !important; }
+      html.app-booting [data-generated-space-root] { visibility: hidden; }
+    </style>
   </head>
   <body>
     <div class="hatch-space-root" data-generated-space-root="">
-<div class="boot-home" aria-hidden="true"><div class="boot-head"><div class="t">꧁ الهاشمي ꧂</div><div class="s">Al Hashemi</div></div><div class="boot-main"><div class="boot-card">كيف تشعر اليوم يا Hashem؟<div class="boot-faces"><span>😊</span><span>🙂</span><span>😐</span><span>😔</span><span>😢</span></div></div><div class="boot-grid"><div class="boot-tile"><span class="ic" aria-hidden="true">📿</span>أذكار المسلم</div><div class="boot-tile"><span class="ic" aria-hidden="true">💖</span>ركن السعادة</div><div class="boot-tile"><span class="ic" aria-hidden="true">📖</span>قصص إسلامية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🕌</span>القرآن الكريم</div><div class="boot-tile"><span class="ic" aria-hidden="true">📚</span>المكتبة الشاملة</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌙</span>إسلاميات عامة</div><div class="boot-tile"><span class="ic" aria-hidden="true">📿</span>المسبحة</div><div class="boot-tile"><span class="ic" aria-hidden="true">✨</span>منوعات إسلامية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🎙️</span>خطب ومحاضرات</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌿</span>أثر طيب</div><div class="boot-tile"><span class="ic" aria-hidden="true">🤲</span>حلقات الذكر</div><div class="boot-tile"><span class="ic" aria-hidden="true">💭</span>تدبّر</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌴</span>إبني جنتك</div><div class="boot-tile"><span class="ic" aria-hidden="true">⚖️</span>حاسب نفسك</div><div class="boot-tile"><span class="ic" aria-hidden="true">🏆</span>كل يوم تحدي</div><div class="boot-tile"><span class="ic" aria-hidden="true">ﷺ</span>حياة الرسول ﷺ</div><div class="boot-tile"><span class="ic" aria-hidden="true">📜</span>أحاديث الرسول</div><div class="boot-tile"><span class="ic" aria-hidden="true">⭐</span>مائة من العظماء</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌱</span>تنمية بشرية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🕊️</span>مواعظ وعبر</div><div class="boot-tile"><span class="ic" aria-hidden="true">🧠</span>اختبر ثقافتك</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌸</span>المرأة والأسرة</div><div class="boot-tile"><span class="ic" aria-hidden="true">❓</span>كيف؟</div><div class="boot-tile"><span class="ic" aria-hidden="true">💧</span>قصص الرقائق</div><div class="boot-tile"><span class="ic" aria-hidden="true">🤲</span>عباد الرحمن</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌅</span>إلى الهدى</div><div class="boot-tile"><span class="ic" aria-hidden="true">🧒</span>قصص للأطفال</div></div></div><div class="boot-nav"><span>التقويم</span><span>أوقات الصلاة</span><span>لندعو معاً</span><span>عن التطبيق</span><span>المزيد</span></div></div>
     </div>
     <script>
       (function () {
@@ -332,26 +341,7 @@
         window.__APP_SHELL_FILES = files.map(function (f) { return f.src; });
 
         var root = document.querySelector("[data-generated-space-root]");
-        var bootMain = document.querySelector(".boot-main");
         var loadedW = 0, lastMove = Date.now(), mounted = false;
-
-        var prog = document.createElement("div");
-        prog.id = "boot-progress";
-        prog.style.cssText =
-          "background:#fff;border-radius:1rem;padding:10px 14px;margin:0 0 12px;text-align:center;font-weight:800;font-size:15px";
-        prog.innerHTML =
-          '<div id="boot-progress-text">جارٍ الفتح… 0%</div>' +
-          '<div style="height:8px;background:#f3d7e0;border-radius:99px;margin-top:8px;overflow:hidden">' +
-          '<div id="boot-progress-fill" style="height:100%;width:0;background:linear-gradient(90deg,#2196d6,#e91e63);border-radius:99px;transition:width .4s"></div></div>';
-        if (bootMain) bootMain.insertBefore(prog, bootMain.firstChild);
-
-        function setProgress() {
-          var pct = Math.min(99, Math.round((loadedW / total) * 100));
-          var t = document.getElementById("boot-progress-text");
-          var f = document.getElementById("boot-progress-fill");
-          if (t) t.textContent = "جارٍ الفتح… " + pct + "%";
-          if (f) f.style.width = pct + "%";
-        }
 
         function screen(html) {
           if (!root) return;
@@ -390,37 +380,41 @@
           );
         }
 
-        /* Tap queue: a tap on a skeleton tile is remembered and opened as
-           soon as the real app mounts, so the screen never feels dead. */
-        var queuedTile = null;
-        document.addEventListener("click", function (e) {
-          var tile = e.target && e.target.closest && e.target.closest(".boot-tile");
-          if (!tile || mounted) return;
-          queuedTile = tile.textContent.replace(/[^\u0600-\u06FF\s]/g, "").trim();
-          tile.style.outline = "3px solid #e91e63";
-          var t = document.getElementById("boot-progress-text");
-          if (t && queuedTile) t.textContent = "هنروح لـ" + queuedTile + " أول ما يفتح";
-        });
-
-        var poll = setInterval(function () {
-          if (document.querySelector(".boot-home")) return;
-          clearInterval(poll);
+        /* Reveal on mount: the first thing anyone sees is the real app.
+           The root is hidden by html.app-booting until the app writes its
+           first element into it; that is the only condition, no fonts, no
+           timers. */
+        var slowNote = null;
+        /* The app paints its own «جارٍ التحميل…» state while its first query
+           resolves; that is the fake-looking frame people saw. So the page is
+           revealed when the app has really drawn its home, not merely when it
+           mounted: root has content and no pending text. */
+        function appReady() {
+          if (!root || !root.children.length) return false;
+          var els = root.querySelectorAll("p,div,span");
+          for (var i = 0; i < els.length; i++) {
+            if (els[i].childElementCount) continue;
+            var t = (els[i].textContent || "").trim();
+            if (t === "جارٍ التحميل…" || t === "جارٍ التحميل") return false;
+          }
+          return true;
+        }
+        var mountWatch = setInterval(function () {
+          if (!appReady()) return;
+          clearInterval(mountWatch);
           mounted = true;
-          if (!queuedTile) return;
-          var label = queuedTile;
-          queuedTile = null;
-          setTimeout(function () {
-            var els = document.querySelectorAll("button,[role=button],a,div");
-            var best = null, k, tx;
-            for (k = 0; k < els.length; k++) {
-              tx = (els[k].textContent || "").trim();
-              if (tx === label || (tx.indexOf(label) >= 0 && tx.length < label.length + 30)) {
-                if (!best || tx.length < best.textContent.trim().length) best = els[k];
-              }
-            }
-            if (best) best.click();
-          }, 400);
-        }, 250);
+          if (slowNote && slowNote.parentNode) slowNote.parentNode.removeChild(slowNote);
+          document.documentElement.className =
+            document.documentElement.className.replace(/\s*app-booting\b/, "");
+        }, 50);
+
+        /* Hard safety: a page that never mounts must not stay blank. */
+        setTimeout(function () {
+          if (mounted) return;
+          if (appReady()) return;
+          document.documentElement.className =
+            document.documentElement.className.replace(/\s*app-booting\b/, "");
+        }, 20000);
 
         function inject(src, weight, onok, onfail, attempt) {
           var s = document.createElement("script");
@@ -429,7 +423,6 @@
           s.onload = function () {
             loadedW += weight;
             lastMove = Date.now();
-            setProgress();
             onok();
           };
           s.onerror = function () {
@@ -452,13 +445,11 @@
 
         function loadApp() {
           var f = files[4];
-          var t = document.getElementById("boot-progress-text");
-          if (t) t.textContent = "جارٍ الفتح… 99%";
           inject(f.src, f.w, function () {
             /* app.js executed: React is mounting. If the splash is still
                here shortly after, the app itself threw. */
             setTimeout(function () {
-              if (!document.querySelector(".boot-home")) return;
+              if (mounted || (root && root.children.length)) return;
               fail("app.js");
             }, 12000);
           }, function () {
@@ -475,9 +466,14 @@
           fail("التحميل واقف");
         }, 5000);
         var slow = setTimeout(function () {
-          if (mounted) return;
-          var t = document.getElementById("boot-progress-text");
-          if (t) t.textContent = "النت بطيء شوية… استنى عليّا، بنحمّل";
+          if (mounted || !document.body) return;
+          slowNote = document.createElement("div");
+          slowNote.id = "boot-slow-note";
+          slowNote.style.cssText =
+            "position:fixed;left:0;right:0;bottom:22px;text-align:center;" +
+            "font-family:Tajawal,system-ui,sans-serif;font-size:14px;color:#8a7f84";
+          slowNote.textContent = "النت بطيء… بنحمّل التطبيق";
+          document.body.appendChild(slowNote);
         }, 15000);
 
         function start() {
@@ -509,7 +505,7 @@
            cache so the next open is instant and the app works with no network
            even if this visit is cut short. */
         var fillTimer = setInterval(function () {
-          if (document.querySelector(".boot-home")) return;
+          if (document.documentElement.className.indexOf("app-booting") >= 0) return;
           clearInterval(fillTimer);
           if (!navigator.serviceWorker.controller) return;
           try {
