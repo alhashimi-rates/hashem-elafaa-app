@@ -41,9 +41,127 @@ jobs:
           mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-anydpi-v26 apk/assets/www apk/build apk/icongen
           cp app/* apk/assets/www/
 
-          sed -i 's@window\.navigator\.standalone === true;@window.navigator.standalone === true || /AlHashimiApp/.test(navigator.userAgent || "") || location.hostname === "127.0.0.1";@' apk/assets/www/index.html
-          sed -i 's@</head>@<style id="apk-install-hide">#install-bar,#install-sheet-overlay{display:none !important}</style></head>@' apk/assets/www/index.html
-          grep -q AlHashimiApp apk/assets/www/index.html
+          # APK-only patch of the bundled page: install banner off, boot gated, splash bridge
+          cat > apk/patch_index.py <<'PATCH_EOF'
+          """APK-only patch of the bundled index.html.
+
+          Everything here happens on the copy that ships inside the APK; the live site is
+          not touched.
+
+            1. Install banner off: the «ثبّت تطبيق الهاشمي» bar (and its manual-steps
+               sheet) makes no sense inside an installed app, so the app's own
+               standalone guard also treats the APK as installed (user-agent marker from
+               MainActivity, plus the 127.0.0.1 origin the APK serves from), and a style
+               rule keeps both hidden anyway.
+
+            2. No intermediate UI: the boot skeleton (.boot-home) and the app's own
+               «جارٍ التحميل…» state used to be visible for about a second before the
+               real home appeared. In the APK the page body stays invisible until the
+               real UI is ready, and a native splash (black + app icon) covers the
+               WebView until then. The reveal happens when the boot skeleton is gone,
+               the loading text is gone and the fonts are in; it is capped at 6.5s, and
+               a CSS animation reveals the page at 7s even if this script never runs.
+               Once revealed, the page calls window.AlHashimiSplash.ready() so the native
+               side can fade its splash out (it has its own 8s timeout).
+
+          usage: python3 patch_index.py <index.html>
+          """
+          import sys
+          import pathlib
+
+          GUARD = "          window.navigator.standalone === true;"
+          PATCHED = (
+              "          window.navigator.standalone === true ||\n"
+              "          /AlHashimiApp/.test(navigator.userAgent || \"\") ||\n"
+              "          location.hostname === \"127.0.0.1\";"
+          )
+
+          HEAD_STYLE = (
+              '<style id="apk-install-hide">\n'
+              "/* APK only: the app is already installed, so never offer to install it. */\n"
+              "#install-bar, #install-sheet-overlay { display: none !important; }\n"
+              "/* APK only: nothing is painted until the real UI is ready (see the\n"
+              "   apk-booting class and the reveal animation below). */\n"
+              "html.apk-booting, html.apk-booting body { background: #000 !important; }\n"
+              "/* a black cover over the whole viewport: nothing shows through while the\n"
+              "   app is still booting, whatever paints behind it */\n"
+              "html.apk-booting::before { content: \"\"; position: fixed; inset: 0;\n"
+              "  background: #000; z-index: 2147483647; }\n"
+              "html.apk-booting body > * { visibility: hidden; "
+              "animation: apk-reveal 1ms linear 7s forwards; }\n"
+              "@keyframes apk-reveal { to { visibility: visible; } }\n"
+              "</style>\n"
+          )
+
+          HEAD_SCRIPT = """<script id="apk-splash-bridge">
+          /* APK only: hold the page back until the real UI is ready, then reveal it and
+             tell the native splash to fade out. */
+          (function () {
+            var html = document.documentElement;
+            var APK = /AlHashimiApp/.test(navigator.userAgent || "") || location.hostname === "127.0.0.1";
+            if (!APK) return;
+            html.className += " apk-booting";
+
+            var done = false, t0 = Date.now(), fontsOk = !(document.fonts && document.fonts.ready);
+            if (document.fonts && document.fonts.ready) {
+              document.fonts.ready.then(function () { fontsOk = true; }, function () { fontsOk = true; });
+            }
+
+            function reveal() {
+              if (done) return;
+              done = true;
+              html.className = html.className.replace(/\\s*apk-booting\\b/, "");
+              requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                  try {
+                    if (window.AlHashimiSplash && window.AlHashimiSplash.ready) window.AlHashimiSplash.ready();
+                  } catch (e) {}
+                });
+              });
+            }
+
+            function stillLoading() {
+              var els = document.body.querySelectorAll("p,div,span");
+              for (var i = 0; i < els.length; i++) {
+                if (els[i].childElementCount) continue;
+                var t = (els[i].textContent || "").trim();
+                if (t === "جارٍ التحميل…" || t === "جارٍ التحميل" || t === "جارٍ الفتح…") return true;
+              }
+              return false;
+            }
+
+            function check() {
+              if (done) return true;
+              if (Date.now() - t0 > 6500) { reveal(); return true; }
+              if (!document.body) return false;
+              if (document.querySelector(".boot-home")) return false;
+              if (!fontsOk) return false;
+              if (stillLoading()) return false;
+              reveal();
+              return true;
+            }
+
+            var iv = setInterval(function () { if (check()) clearInterval(iv); }, 100);
+          })();
+          </script>
+          """
+
+          path = pathlib.Path(sys.argv[1])
+          html = path.read_text(encoding="utf-8")
+
+          count = html.count(GUARD)
+          if count != 1:
+              raise SystemExit("expected exactly one standalone guard, found %d in %s" % (count, path))
+          html = html.replace(GUARD, PATCHED)
+
+          if "</head>" not in html:
+              raise SystemExit("no </head> in %s" % path)
+          html = html.replace("</head>", HEAD_STYLE + HEAD_SCRIPT + "</head>", 1)
+
+          path.write_text(html, encoding="utf-8")
+          print("patched %s: install banner off, boot gated, splash bridge in (%d chars)" % (path, len(html)))
+          PATCH_EOF
+          python3 apk/patch_index.py apk/assets/www/index.html
 
           cat > apk/res/values/strings.xml <<'STRINGS_EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -79,8 +197,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="3"
-              android:versionName="1.0.2">
+              android:versionCode="4"
+              android:versionName="1.0.3">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -115,22 +233,54 @@ jobs:
           package com.alhashimi.app;
 
           import android.app.Activity;
+          import android.graphics.drawable.ColorDrawable;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.Gravity;
           import android.view.KeyEvent;
+          import android.view.View;
           import android.view.ViewGroup;
+          import android.webkit.JavascriptInterface;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
+          import android.widget.ImageView;
 
+          /**
+           * The app shell: a WebView that loads the bundled site from 127.0.0.1.
+           *
+           * Startup has no empty frame. The window, the WebView and a native splash view
+           * (the app icon on black, the same thing the system shows while launching) are
+           * all black, and the splash stays on top until the page says the real UI is on
+           * screen — the injected bridge calls AlHashimiSplash.ready() when the boot
+           * skeleton leaves the DOM — then it fades out in 180ms. An 8s timeout makes
+           * sure the splash never gets stuck if the page fails to load.
+           */
           public class MainActivity extends Activity {
+
+              private static final int SPLASH_TIMEOUT_MS = 8000;
 
               private WebView web;
               private LocalServer server;
+              private View splash;
+              private boolean splashGone = false;
+              private final Handler handler = new Handler(Looper.getMainLooper());
+
+              private final Runnable splashTimeout = new Runnable() {
+                  public void run() {
+                      hideSplash();
+                  }
+              };
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
+                  // black from the very first frame, so nothing white or pink flashes
+                  getWindow().setBackgroundDrawable(new ColorDrawable(0xFF000000));
 
                   int port = 0;
                   try {
@@ -150,7 +300,7 @@ jobs:
                   try {
                       String ua = s.getUserAgentString();
                       if (ua != null && ua.indexOf("AlHashimiApp") < 0) {
-                          s.setUserAgentString(ua + " AlHashimiApp/1.0.2");
+                          s.setUserAgentString(ua + " AlHashimiApp/1.0.3");
                       }
                   } catch (Throwable ignored) {
                   }
@@ -163,17 +313,68 @@ jobs:
                       s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                   } catch (Throwable ignored) {
                   }
+                  web.setBackgroundColor(0xFF000000);
                   web.setWebChromeClient(new WebChromeClient());
                   web.setWebViewClient(new WebViewClient());
-                  web.setBackgroundColor(0xFFF9CCD9);
-                  setContentView(web, new ViewGroup.LayoutParams(
+                  web.addJavascriptInterface(new SplashBridge(), "AlHashimiSplash");
+
+                  FrameLayout root = new FrameLayout(this);
+                  root.setBackgroundColor(0xFF000000);
+                  root.addView(web, new FrameLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                  splash = buildSplash();
+                  root.addView(splash, new FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                  setContentView(root);
 
                   if (port > 0) {
                       web.loadUrl("http://127.0.0.1:" + port + "/index.html");
                   } else {
+                      hideSplash();
                       web.loadData("<h3 style=\"font-family:sans-serif;padding:20px\">تعذّر فتح التطبيق</h3>",
                               "text/html; charset=utf-8", "UTF-8");
+                  }
+                  handler.postDelayed(splashTimeout, SPLASH_TIMEOUT_MS);
+              }
+
+              private View buildSplash() {
+                  FrameLayout layer = new FrameLayout(this);
+                  layer.setBackgroundColor(0xFF000000);
+                  ImageView icon = new ImageView(this);
+                  icon.setImageResource(R.drawable.splash_icon);
+                  int size = Math.round(96 * getResources().getDisplayMetrics().density);
+                  layer.addView(icon, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+                  return layer;
+              }
+
+              private void hideSplash() {
+                  runOnUiThread(new Runnable() {
+                      public void run() {
+                          if (splashGone) return;
+                          splashGone = true;
+                          handler.removeCallbacks(splashTimeout);
+                          final View v = splash;
+                          splash = null;
+                          if (v == null) return;
+                          v.animate()
+                                  .alpha(0f)
+                                  .setDuration(180)
+                                  .withEndAction(new Runnable() {
+                                      public void run() {
+                                          ViewGroup parent = (ViewGroup) v.getParent();
+                                          if (parent != null) parent.removeView(v);
+                                      }
+                                  })
+                                  .start();
+                      }
+                  });
+              }
+
+              /** Called from the page once the real UI is painted. */
+              private class SplashBridge {
+                  @JavascriptInterface
+                  public void ready() {
+                      hideSplash();
                   }
               }
 
@@ -188,6 +389,7 @@ jobs:
 
               @Override
               protected void onDestroy() {
+                  handler.removeCallbacks(splashTimeout);
                   if (server != null) server.stop();
                   if (web != null) {
                       web.loadUrl("about:blank");
@@ -478,8 +680,9 @@ jobs:
           import java.io.File;
 
           /**
-           * Generates the launcher icon set for the APK from the PWA's own icon files,
-           * so the Android app and the installed web app show the exact same artwork.
+           * Generates the launcher icon set and the splash icon for the APK from the
+           * PWA's own icon files, so the Android app and the installed web app show the
+           * exact same artwork.
            *
            * usage: java IconGen <icon.png> <maskable.png> <res-dir>
            *
@@ -487,12 +690,14 @@ jobs:
            * Adaptive icons (API 26+) use the PWA's maskable icon as the foreground
            * layer: its artwork is already inset to the safe zone, so round and squircle
            * launcher masks never cut the book.
+           * splash_icon is the launcher artwork on its own, drawn on the black splash.
            */
           public class IconGen {
 
               private static final String[] DENSITY = {"mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"};
               private static final int[] LEGACY = {48, 72, 96, 144, 192};
               private static final int[] FOREGROUND = {108, 162, 216, 324, 432};
+              private static final int SPLASH = 288;
 
               public static void main(String[] args) throws Exception {
                   File res = new File(args[2]);
@@ -503,6 +708,7 @@ jobs:
                       write(legacySrc, new File(res, "mipmap-" + DENSITY[i] + "/ic_launcher.png"), LEGACY[i]);
                       write(fgSrc, new File(res, "mipmap-" + DENSITY[i] + "/ic_launcher_foreground.png"), FOREGROUND[i]);
                   }
+                  write(legacySrc, new File(res, "drawable-nodpi/splash_icon.png"), SPLASH);
               }
 
               private static BufferedImage load(String path) throws Exception {
@@ -539,7 +745,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 3 --version-name 1.0.2 --auto-add-overlay
+            --version-code 4 --version-name 1.0.3 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -567,5 +773,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.2 (versionCode 3, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.3 (versionCode 4, minSdk 21, targetSdk 36)"
           git push
