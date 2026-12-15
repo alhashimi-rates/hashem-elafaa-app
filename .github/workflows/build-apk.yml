@@ -241,8 +241,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="20"
-              android:versionName="1.0.19">
+              android:versionCode="21"
+              android:versionName="1.0.20">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -412,7 +412,7 @@ jobs:
 
                   int port = 0;
                   try {
-                      server = new LocalServer(new AssetSource(getAssets()));
+                      server = new LocalServer(new AssetSource(getAssets()), new ImageSink());
                       port = server.start();
                   } catch (Exception e) {
                       port = 0;
@@ -528,6 +528,43 @@ jobs:
                   }
               }
 
+                        /**
+               * The card maker POSTs its PNG here as raw bytes (POST /__save, POST /__share).
+               * Going through the local server instead of the JS bridge is the whole point: a
+               * multi-megabyte base64 string handed to addJavascriptInterface took about a
+               * minute to cross, while a binary POST to 127.0.0.1 is immediate.
+               */
+              private class ImageSink implements LocalServer.Sink {
+                  public String accept(final String target, final byte[] body) {
+                      final String name = queryParam(target, "name");
+                      final boolean share = target.indexOf("/__share") == 0;
+                      handler.post(new Runnable() {
+                          public void run() {
+                              if (share) shareBytes(body, name);
+                              else saveBytes(body, name);
+                          }
+                      });
+                      return share ? "sharing" : "saved";
+                  }
+              }
+
+              private static String queryParam(String target, String key) {
+                  int q = target.indexOf('?');
+                  if (q < 0) return null;
+                  String[] parts = target.substring(q + 1).split("&");
+                  for (int i = 0; i < parts.length; i++) {
+                      int eq = parts[i].indexOf('=');
+                      if (eq > 0 && parts[i].substring(0, eq).equals(key)) {
+                          try {
+                              return java.net.URLDecoder.decode(parts[i].substring(eq + 1), "UTF-8");
+                          } catch (Throwable t) {
+                              return parts[i].substring(eq + 1);
+                          }
+                      }
+                  }
+                  return null;
+              }
+
               private void toast(String message) {
                   try {
                       Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
@@ -551,7 +588,10 @@ jobs:
               }
 
               private void savePng(String base64, String name) {
-                  byte[] data = decodeImage(base64);
+                  saveBytes(decodeImage(base64), name);
+              }
+
+              private void saveBytes(byte[] data, String name) {
                   if (data == null || data.length == 0) {
                       toast("تعذّر حفظ الصورة");
                       return;
@@ -562,7 +602,7 @@ jobs:
                           ContentValues values = new ContentValues();
                           values.put(MediaStore.Images.Media.DISPLAY_NAME, file);
                           values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-                          values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Hashemi");
+                          values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/الهاشمي");
                           Uri target = getContentResolver()
                                   .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                           if (target == null) {
@@ -583,7 +623,7 @@ jobs:
                           }
                           File dir = new File(
                                   Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                                  "Hashemi");
+                                  "الهاشمي");
                           if (!dir.exists()) dir.mkdirs();
                           File out = new File(dir, file);
                           FileOutputStream stream = new FileOutputStream(out);
@@ -599,7 +639,10 @@ jobs:
               }
 
               private void sharePng(String base64, String name) {
-                  byte[] data = decodeImage(base64);
+                  shareBytes(decodeImage(base64), name);
+              }
+
+              private void shareBytes(byte[] data, String name) {
                   if (data == null || data.length == 0) {
                       toast("تعذّر تجهيز الصورة");
                       return;
@@ -676,12 +719,23 @@ jobs:
                   byte[] read(String path) throws IOException;
               }
 
+              /** Where a POSTed image goes (the card maker's PNG, as bytes, not base64). */
+              public interface Sink {
+                  String accept(String target, byte[] body) throws IOException;
+              }
+
               private final Source source;
+              private final Sink sink;
               private ServerSocket server;
               private volatile boolean running = true;
 
               public LocalServer(Source source) {
+                  this(source, null);
+              }
+
+              public LocalServer(Source source, Sink sink) {
                   this.source = source;
+                  this.sink = sink;
               }
 
               public int start() throws IOException {
@@ -796,6 +850,39 @@ jobs:
                       if (colon > 0 && l.substring(0, colon).trim().equalsIgnoreCase("range")) {
                           range = l.substring(colon + 1).trim();
                       }
+                  }
+
+                  if ("POST".equalsIgnoreCase(method) && (target.startsWith("/__save") || target.startsWith("/__share"))) {
+                      int length = 0;
+                      for (int i = 1; i < lines.length; i++) {
+                          String l = lines[i];
+                          int colon = l.indexOf(':');
+                          if (colon > 0 && l.substring(0, colon).trim().equalsIgnoreCase("content-length")) {
+                              try {
+                                  length = Integer.parseInt(l.substring(colon + 1).trim());
+                              } catch (NumberFormatException ignored) {
+                              }
+                          }
+                      }
+                      if (length <= 0 || length > 24 * 1024 * 1024) {
+                          respond(socket, 400, "text/plain; charset=utf-8", "bad length".getBytes("UTF-8"), null);
+                          return;
+                      }
+                      byte[] data = new byte[length];
+                      int read = 0;
+                      while (read < length) {
+                          int n = in.read(data, read, length - read);
+                          if (n <= 0) break;
+                          read += n;
+                      }
+                      String message;
+                      try {
+                          message = sink == null ? "no sink" : sink.accept(target, data);
+                      } catch (Throwable t) {
+                          message = "error";
+                      }
+                      respond(socket, 200, "text/plain; charset=utf-8", message.getBytes("UTF-8"), null);
+                      return;
                   }
 
                   String path = assetPath(target);
@@ -990,7 +1077,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 20 --version-name 1.0.19 --auto-add-overlay
+            --version-code 21 --version-name 1.0.20 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -1018,5 +1105,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.19 (versionCode 20, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.20 (versionCode 21, minSdk 21, targetSdk 36)"
           git push

@@ -1223,6 +1223,7 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       sh.querySelectorAll(".qs-cm-bg").forEach(function (b) { b.classList.toggle("qs-cm-bg-on", +b.getAttribute("data-bg") === st.bg); });
       sh.querySelector("#qs-cm-rev").classList.toggle("qs-cm-toggle-on", st.showRev);
       sh.querySelector("#qs-cm-taf").classList.toggle("qs-cm-toggle-on", st.showTafsir);
+      scheduleRender();
     }
     sh.querySelectorAll(".qs-cm-theme").forEach(function (b) {
       b.addEventListener("click", function () { st.theme = +b.getAttribute("data-theme"); paint(); });
@@ -1307,6 +1308,60 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       ctx.fillText("تطبيق ꧁ الهاشمي ꧂ - موسوعة إسلامية شاملة", W / 2, footY);
       return cv;
     }
+    // The card is drawn ahead of time and kept as a PNG blob, so a tap on share or save
+    // never waits for a render — and inside the APK the blob goes to the local server as
+    // bytes instead of a multi-megabyte base64 string through the Android JS bridge
+    // (that bridge hop is what made these two buttons take about a minute).
+    var cachedBlob = null, cachedKey = "", renderTimer = null;
+    function stateKey() {
+      return [st.theme, st.bg, st.size, st.showRev ? 1 : 0, st.showTafsir ? 1 : 0,
+        (st.tafsir || "").length, st.custom || "", m.number].join("|");
+    }
+    function renderNow(cb) {
+      var key = stateKey();
+      try {
+        drawCanvas().toBlob(function (b) {
+          if (b) { cachedBlob = b; cachedKey = key; }
+          if (cb) cb(b || null);
+        }, "image/png");
+      } catch (e) {
+        if (cb) cb(null);
+      }
+    }
+    function scheduleRender() {
+      if (renderTimer) clearTimeout(renderTimer);
+      renderTimer = setTimeout(function () { renderTimer = null; renderNow(); }, 300);
+    }
+    function withBlob(cb) {
+      if (cachedBlob && cachedKey === stateKey()) { cb(cachedBlob); return; }
+      renderNow(cb);
+    }
+    function isApk() {
+      return /AlHashimiApp/.test(navigator.userAgent || "") || location.hostname === "127.0.0.1";
+    }
+    function postPng(path, blob, name, cb) {
+      if (!isApk() || typeof fetch !== "function") return false;
+      try {
+        fetch(path + "?name=" + encodeURIComponent(name), {
+          method: "POST",
+          body: blob,
+          headers: { "Content-Type": "image/png" }
+        }).then(function (r) { cb(!!r && r.ok); }).catch(function () { cb(false); });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    function busy(btn, on, label) {
+      if (on) {
+        btn.setAttribute("data-label", btn.textContent);
+        btn.disabled = true;
+        btn.textContent = label;
+      } else {
+        btn.disabled = false;
+        btn.textContent = btn.getAttribute("data-label") || btn.textContent;
+      }
+    }
     function note(txt) { var n = sh.querySelector("#qs-cm-note"); n.hidden = false; n.textContent = txt; }
     // Inside the APK the page cannot save to the gallery or share a file itself;
     // the native bridge takes the PNG as base64 and does both.
@@ -1333,31 +1388,55 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       return true;
     }
     sh.querySelector("#qs-cm-save").addEventListener("click", function () {
-      drawCanvas().toBlob(function (blob) {
+      var btn = this;
+      busy(btn, true, "⏳ جارٍ الحفظ…");
+      withBlob(function (blob) {
+        if (!blob) { busy(btn, false); note("تعذّر تجهيز الصورة."); return; }
         var fname = "ayah-" + m.surah.number + "-" + m.numberInSurah + ".png";
-        if (nativeSave(blob, fname)) { note("اتحفظت في الصور."); return; }
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = fname;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-        note("اتحفظت الصورة، هتلاقيها في التنزيلات.");
-      }, "image/png");
+        function fallback() {
+          if (nativeSave(blob, fname)) { busy(btn, false); note("اتحفظت في الصور."); return; }
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = fname;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+          busy(btn, false);
+          note("اتحفظت الصورة، هتلاقيها في التنزيلات.");
+        }
+        if (postPng("/__save", blob, fname, function (ok) {
+          busy(btn, false);
+          if (ok) note("اتحفظت في الصور — Pictures/Hashemi.");
+          else fallback();
+        })) return;
+        fallback();
+      });
     });
     sh.querySelector("#qs-cm-share").addEventListener("click", function () {
-      drawCanvas().toBlob(function (blob) {
+      var btn = this;
+      busy(btn, true, "⏳ جارٍ التجهيز…");
+      withBlob(function (blob) {
+        if (!blob) { busy(btn, false); note("تعذّر تجهيز الصورة."); return; }
         var fname = "ayah-" + m.surah.number + "-" + m.numberInSurah + ".png";
-        if (nativeShare(blob, fname)) return;
-        var file = new File([blob], fname, { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], text: m.text + "\n(" + badge() + ")" }).catch(function () {});
-        } else if (navigator.share) {
-          navigator.share({ text: m.text + "\n(" + badge() + ")" }).catch(function () {});
-          note("مشاركة الصورة مش متاحة هنا، شاركت النص وحفظ الصورة متاح من زرار الحفظ.");
-        } else note("المشاركة مش متاحة هنا، استخدم حفظ الصورة.");
-      }, "image/png");
+        function fallback() {
+          if (nativeShare(blob, fname)) { busy(btn, false); return; }
+          var file = new File([blob], fname, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: m.text + "\n(" + badge() + ")" }).catch(function () {});
+          } else if (navigator.share) {
+            navigator.share({ text: m.text + "\n(" + badge() + ")" }).catch(function () {});
+            note("مشاركة الصورة مش متاحة هنا، شاركت النص وحفظ الصورة متاح من زرار الحفظ.");
+          } else note("المشاركة مش متاحة هنا، استخدم حفظ الصورة.");
+          busy(btn, false);
+        }
+        if (postPng("/__share", blob, fname, function (ok) {
+          busy(btn, false);
+          if (!ok) fallback();
+        })) return;
+        fallback();
+      });
     });
     paint();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { scheduleRender(); });
   }
 
   function goBack() {
