@@ -19,12 +19,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v15" media="print" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v15" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v15" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v15" />
-    <link rel="preload" as="script" href="texts.js?v=app-v15" />
-    <link rel="preload" as="script" href="app.js?v=app-v15" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v16" media="print" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v16" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v16" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v16" />
+    <link rel="preload" as="script" href="texts.js?v=app-v16" />
+    <link rel="preload" as="script" href="app.js?v=app-v16" />
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -86,6 +86,23 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .boot-spinner { animation: none; }
+      }
+      /* No white canvas before the app paints: the page background is the app's own
+         pink from the first parsed byte. (body keeps its own colour from app.css.) */
+      html {
+        background: #f9ccd9;
+      }
+      /* No fade anywhere on the boot shell: the first paint is already the final
+         layout at full opacity, so nothing can look half-transparent at open. */
+      .boot-home,
+      .boot-home * {
+        animation: none !important;
+        transition: none !important;
+      }
+      .hatch-space-root[data-generated-space-root] {
+        opacity: 1 !important;
+        animation: none !important;
+        transition: none !important;
       }
       .boot-home { min-height: 100dvh; background: #f9ccd9; font-family: Tajawal, system-ui, sans-serif; color: #263238; }
       .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
@@ -262,7 +279,7 @@
     </div>
     <script>
       (function () {
-        var files = ["images.js?v=app-v15", "audio1.js?v=app-v15", "audio2.js?v=app-v15", "texts.js?v=app-v15", "app.js?v=app-v15"];
+        var files = ["images.js?v=app-v16", "audio1.js?v=app-v16", "audio2.js?v=app-v16", "texts.js?v=app-v16", "app.js?v=app-v16"];
         // Self-healing boot (2026-12-13): mixed-version cache after rapid
         // publishes showed the error page while ONLINE. On any shell
         // script failure while online: clear shell caches, ask the SW to

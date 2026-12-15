@@ -38,7 +38,7 @@ jobs:
           echo "build-tools: $BT"
           echo "platform: $PLAT"
 
-          mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-anydpi-v26 apk/assets/www apk/build apk/icongen
+          mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/values-v31 apk/res/drawable apk/res/mipmap-anydpi-v26 apk/assets/www apk/build apk/icongen
           cp -r app/. apk/assets/www/
 
           # The adhkar/story audio stays on the site instead of riding inside the APK:
@@ -67,8 +67,9 @@ jobs:
                MainActivity, plus the 127.0.0.1 origin the APK serves from), and a style
                rule keeps both hidden anyway.
 
-            2. No empty or half-built frame: the WebView is covered in black (the same
-               black as the native splash) from the first byte, and the cover is removed
+            2. No empty or half-built frame: the WebView is covered in the app colour
+               (the same colour as the window and the native splash) from the first byte,
+               and the cover is removed
                only when the app has really drawn its home — root has content, no
                «جارٍ التحميل…» pending state, and the page's own boot gate (if this
                version of the page has one) has finished. Then the page calls
@@ -91,11 +92,11 @@ jobs:
               '<style id="apk-install-hide">\n'
               "/* APK only: the app is already installed, so never offer to install it. */\n"
               "#install-bar, #install-sheet-overlay { display: none !important; }\n"
-              "/* APK only: black cover, the same black as the native splash, until the\n"
-              "   real home is on screen. */\n"
-              "html.apk-booting, html.apk-booting body { background: #000 !important; }\n"
+              "/* APK only: app-colour cover, the same colour as the window and the\n"
+              "   native splash, until the real home is on screen. */\n"
+              "html.apk-booting, html.apk-booting body { background: #F9CCD9 !important; }\n"
               "html.apk-booting::before { content: \"\"; position: fixed; inset: 0;\n"
-              "  background: #000; z-index: 2147483647; }\n"
+              "  background: #F9CCD9; z-index: 2147483647; }\n"
               "</style>\n"
           )
 
@@ -169,8 +170,56 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <color name="ic_launcher_background">#1d6fd1</color>
+              <!-- the app's own colour: window, splash and WebView all use it, so the
+                   launch shows one flat colour and never flashes white or black -->
+              <color name="app_bg">#F9CCD9</color>
           </resources>
           COLORS_EOF
+
+          # Launch theme. The whole startup is one colour: no icon, no animation, no
+          # window animation, no fade. Android 12+ draws its own splash from the theme,
+          # so v31 turns its icon into a transparent 1dp drawable and its animation to 0.
+          cat > apk/res/values/styles.xml <<'STYLES_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.NoTitleBar">
+                  <item name="android:windowBackground">@color/app_bg</item>
+                  <item name="android:colorBackground">@color/app_bg</item>
+                  <item name="android:windowAnimationStyle">@null</item>
+                  <item name="android:windowContentTransitions">false</item>
+                  <item name="android:windowIsTranslucent">false</item>
+              </style>
+          </resources>
+          STYLES_EOF
+
+          cat > apk/res/values-v31/styles.xml <<'STYLES31_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <!-- Android 12+ system splash: the app colour only. The icon is a transparent
+                   1dp drawable, so nothing is drawn; the animation duration is 0 and the
+                   app's own theme is already the one behind it (no androidx splash lib,
+                   so there is no postSplashScreenTheme to hand over to). -->
+              <style name="AppTheme" parent="@android:style/Theme.NoTitleBar">
+                  <item name="android:windowBackground">@color/app_bg</item>
+                  <item name="android:colorBackground">@color/app_bg</item>
+                  <item name="android:windowAnimationStyle">@null</item>
+                  <item name="android:windowContentTransitions">false</item>
+                  <item name="android:windowIsTranslucent">false</item>
+                  <item name="android:windowSplashScreenBackground">@color/app_bg</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+                  <item name="android:windowSplashScreenAnimationDuration">0</item>
+              </style>
+          </resources>
+          STYLES31_EOF
+
+          cat > apk/res/drawable/splash_blank.xml <<'BLANK_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <!-- Fully transparent: Android 12+ asks for a splash icon, this draws nothing. -->
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#00000000" />
+              <size android:width="1dp" android:height="1dp" />
+          </shape>
+          BLANK_EOF
 
           cat > apk/res/mipmap-anydpi-v26/ic_launcher.xml <<'ADAPTIVE_EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -192,8 +241,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="17"
-              android:versionName="1.0.16">
+              android:versionCode="18"
+              android:versionName="1.0.17">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -210,7 +259,7 @@ jobs:
                   android:hardwareAccelerated="true"
                   android:usesCleartextTraffic="true"
                   android:allowBackup="true"
-                  android:theme="@android:style/Theme.NoTitleBar">
+                  android:theme="@style/AppTheme">
 
                   <activity
                       android:name=".MainActivity"
@@ -326,12 +375,12 @@ jobs:
           /**
            * The app shell: a WebView that loads the bundled site from 127.0.0.1.
            *
-           * Startup has no empty frame. The window, the WebView and a native splash view
-           * (the app icon on black, the same thing the system shows while launching) are
-           * all black, and the splash stays on top until the page says the real UI is on
-           * screen — the injected bridge calls AlHashimiSplash.ready() when the boot
-           * skeleton leaves the DOM — then it fades out in 180ms. An 8s timeout makes
-           * sure the splash never gets stuck if the page fails to load.
+           * Startup has no empty frame and no fade. The window, the WebView and the native
+           * splash view are all the app colour, and the splash stays on top until the page
+           * says the real UI is on screen — the injected bridge calls
+           * AlHashimiSplash.ready() when the boot skeleton leaves the DOM — then it is
+           * removed in the same frame, with no cross-fade. An 8s timeout makes sure the
+           * splash never gets stuck if the page fails to load.
            */
           public class MainActivity extends Activity {
 
@@ -353,8 +402,13 @@ jobs:
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
-                  // black from the very first frame, so nothing white or pink flashes
-                  getWindow().setBackgroundDrawable(new ColorDrawable(0xFF000000));
+                  // the app colour from the very first frame: window, splash and WebView
+                  // are one flat colour, so nothing white or black flashes
+                  getWindow().setBackgroundDrawable(new ColorDrawable(0xFFF9CCD9));
+                  try {
+                      overridePendingTransition(0, 0);
+                  } catch (Throwable ignored) {
+                  }
 
                   int port = 0;
                   try {
@@ -387,14 +441,14 @@ jobs:
                       s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                   } catch (Throwable ignored) {
                   }
-                  web.setBackgroundColor(0xFF000000);
+                  web.setBackgroundColor(0xFFF9CCD9);
                   web.setWebChromeClient(new WebChromeClient());
                   web.setWebViewClient(new WebViewClient());
                   web.addJavascriptInterface(new SplashBridge(), "AlHashimiSplash");
                   web.addJavascriptInterface(new SaveBridge(), "AlHashimiSave");
 
                   FrameLayout root = new FrameLayout(this);
-                  root.setBackgroundColor(0xFF000000);
+                  root.setBackgroundColor(0xFFF9CCD9);
                   // Android 15+ forces edge-to-edge: keep the page below the status bar
                   // (no-op on older versions, where the window already fits the system bars)
                   root.setFitsSystemWindows(true);
@@ -431,16 +485,11 @@ jobs:
                           final View v = splash;
                           splash = null;
                           if (v == null) return;
-                          v.animate()
-                                  .alpha(0f)
-                                  .setDuration(180)
-                                  .withEndAction(new Runnable() {
-                                      public void run() {
-                                          ViewGroup parent = (ViewGroup) v.getParent();
-                                          if (parent != null) parent.removeView(v);
-                                      }
-                                  })
-                                  .start();
+                          // Instant removal, no alpha animation: the splash is the app
+                          // colour and so is the page under it, so taking it away is
+                          // invisible — and a fade would show the home through it.
+                          ViewGroup parent = (ViewGroup) v.getParent();
+                          if (parent != null) parent.removeView(v);
                       }
                   });
               }
@@ -941,7 +990,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 17 --version-name 1.0.16 --auto-add-overlay
+            --version-code 18 --version-name 1.0.17 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -969,5 +1018,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.16 (versionCode 17, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.17 (versionCode 18, minSdk 21, targetSdk 36)"
           git push
