@@ -19,12 +19,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v13" media="print" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v13" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v13" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v13" />
-    <link rel="preload" as="script" href="texts.js?v=app-v13" />
-    <link rel="preload" as="script" href="app.js?v=app-v13" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v14" media="print" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v14" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v14" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v14" />
+    <link rel="preload" as="script" href="texts.js?v=app-v14" />
+    <link rel="preload" as="script" href="app.js?v=app-v14" />
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -261,7 +261,7 @@
     </div>
     <script>
       (function () {
-        var files = ["images.js?v=app-v13", "audio1.js?v=app-v13", "audio2.js?v=app-v13", "texts.js?v=app-v13", "app.js?v=app-v13"];
+        var files = ["images.js?v=app-v14", "audio1.js?v=app-v14", "audio2.js?v=app-v14", "texts.js?v=app-v14", "app.js?v=app-v14"];
         // Self-healing boot (2026-12-13): mixed-version cache after rapid
         // publishes showed the error page while ONLINE. On any shell
         // script failure while online: clear shell caches, ask the SW to
@@ -581,25 +581,5 @@
         }
       })();
     });</script>
-  <script>
-      (function () {
-        var VER = "app-v2";
-        try {
-          var prev = localStorage.getItem("al-hashemi-ver");
-          var just = sessionStorage.getItem("al-hashemi-just-updated");
-          if (just) sessionStorage.removeItem("al-hashemi-just-updated");
-          localStorage.setItem("al-hashemi-ver", VER);
-          if (!just && !(prev && prev !== VER)) return;
-          var show = function () {
-            var t = document.createElement("div");
-            t.textContent = "اتحدّث التطبيق ✅";
-            t.style.cssText = "position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:99999;background:#263238;color:#fff;padding:10px 22px;border-radius:999px;font-family:Tajawal,system-ui,sans-serif;font-size:17px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap";
-            document.body.appendChild(t);
-            setTimeout(function () { t.remove(); }, 4000);
-          };
-          if (document.body) show();
-          else document.addEventListener("DOMContentLoaded", show);
-        } catch (e) {}
-      })();
-    </script></body>
+</body>
 </html>
