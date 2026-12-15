@@ -41,6 +41,19 @@ jobs:
           mkdir -p apk/src/com/alhashimi/app apk/res/values apk/res/mipmap-anydpi-v26 apk/assets/www apk/build apk/icongen
           cp -r app/. apk/assets/www/
 
+          # The adhkar/story audio stays on the site instead of riding inside the APK:
+          # 2.5 MB of mp3 is most of what makes the download heavy, and the files play
+          # from the same URL the web version uses (streamed and cached by the browser).
+          rm -rf apk/assets/www/aud
+          python3 - <<'AUDIO_EOF'
+          import pathlib
+          base = 'https://alhashimi-rates.github.io/hashem-elafaa-app/app/'
+          for name in ('audio1.js', 'audio2.js'):
+              f = pathlib.Path('apk/assets/www') / name
+              text = f.read_text(encoding='utf-8')
+              f.write_text(text.replace('"aud/', '"' + base + 'aud/'), encoding='utf-8')
+          AUDIO_EOF
+
           # APK-only patch of the bundled page: install banner off, boot gated, splash bridge
           cat > apk/patch_index.py <<'PATCH_EOF'
           """APK-only patch of the bundled index.html.
@@ -179,8 +192,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="14"
-              android:versionName="1.0.13">
+              android:versionCode="15"
+              android:versionName="1.0.14">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -931,7 +944,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 14 --version-name 1.0.13 --auto-add-overlay
+            --version-code 15 --version-name 1.0.14 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -959,5 +972,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.13 (versionCode 14, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.14 (versionCode 15, minSdk 21, targetSdk 36)"
           git push
