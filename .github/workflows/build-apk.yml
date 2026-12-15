@@ -302,6 +302,9 @@ jobs:
 
                   FrameLayout root = new FrameLayout(this);
                   root.setBackgroundColor(0xFF000000);
+                  // Android 15+ forces edge-to-edge: keep the page below the status bar
+                  // (no-op on older versions, where the window already fits the system bars)
+                  root.setFitsSystemWindows(true);
                   root.addView(web, new FrameLayout.LayoutParams(
                           ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                   splash = buildSplash();

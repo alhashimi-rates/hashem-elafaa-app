@@ -150,3 +150,9 @@ li[data-flip="1"] {
 .welcome-title{font-size:20px;font-weight:800;color:#ad1457;line-height:1.7}
 .welcome-start{display:block;width:100%;margin-top:8px;background:linear-gradient(135deg,#ec407a,#c2185b);color:#fff;border:0;border-radius:999px;font:inherit;font-size:18px;font-weight:800;padding:14px;cursor:pointer;box-shadow:0 8px 20px rgba(194,24,91,.35)}
 .welcome-start:active{transform:scale(.98)}
+
+/* Safe area (2026-12-15): the Quran search page and its card maker are standalone
+   overlays, not React screens, so they do not get the pt-safe padding the rest of
+   the app uses. In standalone/PWA/APK the page runs under the status bar; this keeps
+   the search bar clear of it. In a normal browser tab env() is 0, so nothing moves. */
+.qs-overlay{padding-top:env(safe-area-inset-top,0px)}

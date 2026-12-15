@@ -19,12 +19,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v8" media="print" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v8" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v8" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v8" />
-    <link rel="preload" as="script" href="texts.js?v=app-v8" />
-    <link rel="preload" as="script" href="app.js?v=app-v8" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v9" media="print" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v9" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v9" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v9" />
+    <link rel="preload" as="script" href="texts.js?v=app-v9" />
+    <link rel="preload" as="script" href="app.js?v=app-v9" />
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -88,7 +88,7 @@
         .boot-spinner { animation: none; }
       }
       .boot-home { min-height: 100dvh; background: #f9ccd9; font-family: Tajawal, system-ui, sans-serif; color: #263238; }
-      .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; }
+      .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
       .boot-head .t { font-size: 26px; font-weight: 800; }
       .boot-head .s { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; opacity: .9; }
       .boot-main { max-width: 42rem; margin: 0 auto; padding: 16px 12px 110px; }
@@ -261,7 +261,7 @@
     </div>
     <script>
       (function () {
-        var files = ["images.js?v=app-v8", "audio1.js?v=app-v8", "audio2.js?v=app-v8", "texts.js?v=app-v8", "app.js?v=app-v8"];
+        var files = ["images.js?v=app-v9", "audio1.js?v=app-v9", "audio2.js?v=app-v9", "texts.js?v=app-v9", "app.js?v=app-v9"];
         // Self-healing boot (2026-12-13): mixed-version cache after rapid
         // publishes showed the error page while ONLINE. On any shell
         // script failure while online: clear shell caches, ask the SW to
