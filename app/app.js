@@ -1308,11 +1308,37 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       return cv;
     }
     function note(txt) { var n = sh.querySelector("#qs-cm-note"); n.hidden = false; n.textContent = txt; }
+    // Inside the APK the page cannot save to the gallery or share a file itself;
+    // the native bridge takes the PNG as base64 and does both.
+    function nativeSave(blob, name) {
+      var br = window.AlHashimiSave;
+      if (!br || typeof br.saveImage !== "function") return false;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try { br.saveImage(String(rd.result).split(",")[1] || "", name); }
+        catch (e) { note("تعذّر حفظ الصورة."); }
+      };
+      rd.readAsDataURL(blob);
+      return true;
+    }
+    function nativeShare(blob, name) {
+      var br = window.AlHashimiSave;
+      if (!br || typeof br.shareImage !== "function") return false;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try { br.shareImage(String(rd.result).split(",")[1] || "", name); }
+        catch (e) { note("تعذّرت المشاركة."); }
+      };
+      rd.readAsDataURL(blob);
+      return true;
+    }
     sh.querySelector("#qs-cm-save").addEventListener("click", function () {
       drawCanvas().toBlob(function (blob) {
+        var fname = "ayah-" + m.surah.number + "-" + m.numberInSurah + ".png";
+        if (nativeSave(blob, fname)) { note("اتحفظت في الصور."); return; }
         var a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "ayah-" + m.surah.number + "-" + m.numberInSurah + ".png";
+        a.download = fname;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
         note("اتحفظت الصورة، هتلاقيها في التنزيلات.");
@@ -1320,7 +1346,9 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
     });
     sh.querySelector("#qs-cm-share").addEventListener("click", function () {
       drawCanvas().toBlob(function (blob) {
-        var file = new File([blob], "ayah-" + m.surah.number + "-" + m.numberInSurah + ".png", { type: "image/png" });
+        var fname = "ayah-" + m.surah.number + "-" + m.numberInSurah + ".png";
+        if (nativeShare(blob, fname)) return;
+        var file = new File([blob], fname, { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           navigator.share({ files: [file], text: m.text + "\n(" + badge() + ")" }).catch(function () {});
         } else if (navigator.share) {

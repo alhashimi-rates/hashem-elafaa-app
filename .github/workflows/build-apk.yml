@@ -179,13 +179,16 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="13"
-              android:versionName="1.0.12">
+              android:versionCode="14"
+              android:versionName="1.0.13">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <!-- only needed on Android 9 and older; 10+ saves through MediaStore -->
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+                  android:maxSdkVersion="28" />
 
               <application
                   android:label="@string/app_name"
@@ -207,11 +210,77 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+
+                  <!-- serves the card image the page shares, out of cache/shared -->
+                  <provider
+                      android:name=".ShareProvider"
+                      android:authorities="com.alhashimi.app.files"
+                      android:exported="false"
+                      android:grantUriPermissions="true" />
               </application>
           </manifest>
           MANIFEST_EOF
 
-          cat > apk/src/com/alhashimi/app/MainActivity.java <<'MAIN_EOF'
+          cat > apk/src/com/alhashimi/app/ShareProvider.java <<'SHARE_EOF'
+          package com.alhashimi.app;
+
+          import android.content.ContentProvider;
+          import android.content.ContentValues;
+          import android.database.Cursor;
+          import android.net.Uri;
+          import android.os.ParcelFileDescriptor;
+
+          import java.io.File;
+          import java.io.FileNotFoundException;
+
+          /**
+           * Hands one file out of cache/shared to whichever app the share sheet picks.
+           * A plain ContentProvider, so the build needs no support library for it.
+           */
+          public class ShareProvider extends ContentProvider {
+
+              public static final String AUTHORITY = "com.alhashimi.app.files";
+
+              @Override
+              public boolean onCreate() {
+                  return true;
+              }
+
+              @Override
+              public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
+                  return null;
+              }
+
+              @Override
+              public String getType(Uri uri) {
+                  return "image/png";
+              }
+
+              @Override
+              public Uri insert(Uri uri, ContentValues values) {
+                  return null;
+              }
+
+              @Override
+              public int delete(Uri uri, String selection, String[] args) {
+                  return 0;
+              }
+
+              @Override
+              public int update(Uri uri, ContentValues values, String selection, String[] args) {
+                  return 0;
+              }
+
+              @Override
+              public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+                  String name = uri.getLastPathSegment();
+                  File file = new File(getContext().getCacheDir(), "shared/" + name);
+                  return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+              }
+          }
+          SHARE_EOF
+
+          cat > apk/src/com/alhashimi/app/MainActivity.java <<'MAIN_EOF' 
           package com.alhashimi.app;
 
           import android.app.Activity;
@@ -228,8 +297,18 @@ jobs:
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.provider.MediaStore;
+          import android.os.Environment;
           import android.widget.FrameLayout;
           import android.widget.ImageView;
+          import android.widget.Toast;
+
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
 
           /**
            * The app shell: a WebView that loads the bundled site from 127.0.0.1.
@@ -299,6 +378,7 @@ jobs:
                   web.setWebChromeClient(new WebChromeClient());
                   web.setWebViewClient(new WebViewClient());
                   web.addJavascriptInterface(new SplashBridge(), "AlHashimiSplash");
+                  web.addJavascriptInterface(new SaveBridge(), "AlHashimiSave");
 
                   FrameLayout root = new FrameLayout(this);
                   root.setBackgroundColor(0xFF000000);
@@ -360,6 +440,127 @@ jobs:
                   @JavascriptInterface
                   public void ready() {
                       hideSplash();
+                  }
+              }
+
+              /**
+               * The card maker's save/share bridge. A WebView cannot write to the gallery
+               * or share a file on its own (no Web Share for files, blob: URLs never reach
+               * DownloadListener), so the page hands the finished PNG over as base64.
+               */
+              private class SaveBridge {
+
+                  @JavascriptInterface
+                  public void saveImage(final String base64, final String name) {
+                      runOnUiThread(new Runnable() {
+                          public void run() {
+                              savePng(base64, name);
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void shareImage(final String base64, final String name) {
+                      runOnUiThread(new Runnable() {
+                          public void run() {
+                              sharePng(base64, name);
+                          }
+                      });
+                  }
+              }
+
+              private void toast(String message) {
+                  try {
+                      Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                  } catch (Throwable ignored) {
+                  }
+              }
+
+              private byte[] decodeImage(String base64) {
+                  try {
+                      return android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                  } catch (Throwable t) {
+                      return null;
+                  }
+              }
+
+              private String fileName(String name) {
+                  if (name == null || name.length() == 0) {
+                      return "alhashimi-" + System.currentTimeMillis() + ".png";
+                  }
+                  return name.replaceAll("[^A-Za-z0-9._-]", "-");
+              }
+
+              private void savePng(String base64, String name) {
+                  byte[] data = decodeImage(base64);
+                  if (data == null || data.length == 0) {
+                      toast("تعذّر حفظ الصورة");
+                      return;
+                  }
+                  String file = fileName(name);
+                  try {
+                      if (android.os.Build.VERSION.SDK_INT >= 29) {
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.Images.Media.DISPLAY_NAME, file);
+                          values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                          values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Hashemi");
+                          Uri target = getContentResolver()
+                                  .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                          if (target == null) {
+                              toast("تعذّر حفظ الصورة");
+                              return;
+                          }
+                          OutputStream out = getContentResolver().openOutputStream(target);
+                          out.write(data);
+                          out.close();
+                      } else {
+                          if (android.os.Build.VERSION.SDK_INT >= 23
+                                  && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                  != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                              requestPermissions(
+                                      new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 77);
+                              toast("وافق على الصلاحية وبعدها دوس حفظ تاني");
+                              return;
+                          }
+                          File dir = new File(
+                                  Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                                  "Hashemi");
+                          if (!dir.exists()) dir.mkdirs();
+                          File out = new File(dir, file);
+                          FileOutputStream stream = new FileOutputStream(out);
+                          stream.write(data);
+                          stream.close();
+                          android.media.MediaScannerConnection.scanFile(
+                                  this, new String[]{out.getAbsolutePath()}, new String[]{"image/png"}, null);
+                      }
+                      toast("اتحفظت في الصور");
+                  } catch (Throwable t) {
+                      toast("تعذّر حفظ الصورة");
+                  }
+              }
+
+              private void sharePng(String base64, String name) {
+                  byte[] data = decodeImage(base64);
+                  if (data == null || data.length == 0) {
+                      toast("تعذّر تجهيز الصورة");
+                      return;
+                  }
+                  try {
+                      File dir = new File(getCacheDir(), "shared");
+                      if (!dir.exists()) dir.mkdirs();
+                      String file = fileName(name);
+                      File out = new File(dir, file);
+                      FileOutputStream stream = new FileOutputStream(out);
+                      stream.write(data);
+                      stream.close();
+                      Uri uri = Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + Uri.encode(file));
+                      Intent send = new Intent(Intent.ACTION_SEND);
+                      send.setType("image/png");
+                      send.putExtra(Intent.EXTRA_STREAM, uri);
+                      send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      startActivity(Intent.createChooser(send, "مشاركة الصورة"));
+                  } catch (Throwable t) {
+                      toast("تعذّرت المشاركة");
                   }
               }
 
@@ -730,7 +931,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 13 --version-name 1.0.12 --auto-add-overlay
+            --version-code 14 --version-name 1.0.13 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -758,5 +959,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.12 (versionCode 13, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.13 (versionCode 14, minSdk 21, targetSdk 36)"
           git push
