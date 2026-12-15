@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" class="app-booting">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
@@ -19,18 +19,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v5" media="print" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v5" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v5" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v5" />
-    <link rel="preload" as="script" href="texts.js?v=app-v5" />
-    <link rel="preload" as="script" href="app.js?v=app-v5" />
-    <!-- Classic swipe layer (2026-12-15): turns off the older 3D page-flip
-         inside app.js before it can start, and loads swipe.js, which moves the
-         dhikr card itself (translateX only) and leaves the header, the «الذكر n
-         من m» badge, the counter and the bottom buttons where they are. -->
-    <script>window.__mktFlip3d = true;</script>
-    <script src="swipe.js?v=app-v5" defer></script>
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v6" media="print" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v6" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v6" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v6" />
+    <link rel="preload" as="script" href="texts.js?v=app-v6" />
+    <link rel="preload" as="script" href="app.js?v=app-v6" />
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -92,53 +86,6 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .boot-spinner { animation: none; }
-      }
-      /* Download progress in the lecture list.
-         While a lecture is downloading, a thin bar sits in the row's bottom
-         space: it starts red and turns green as it fills, with the percentage
-         printed above it. When the download finishes the bar disappears
-         completely, the row loses the space it used, and only the green ✓ and
-         «اتحمّلت» remain. The «تحميل الكل» card gets the same red-to-green
-         fill; its number is the «جارٍ تحميل الكل… N من M» and «X%» line the
-         card already shows next to the bar. */
-      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"][aria-valuenow="100"],
-      [role="progressbar"][aria-label="نسبة تقدم تحميل الكل"][aria-valuenow="100"] {
-        display: none !important;
-      }
-      div[data-lecture-index]:has([role="progressbar"][aria-label^="نسبة تحميل محاضرة"][aria-valuenow="100"]) {
-        padding-bottom: 0 !important;
-      }
-      /* red at the start edge, green at the growing tip: the fill is painted
-         with a gradient the width of the track and clipped by its own width,
-         so the colour follows the percentage. */
-      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"] > div,
-      [role="progressbar"][aria-label="نسبة تقدم تحميل الكل"] > div {
-        background-image: linear-gradient(to left, #e05252 0%, #f2a33c 55%, #2fbf71 100%) !important;
-        background-repeat: no-repeat !important;
-        background-position: right center !important;
-        background-size: min(calc(100vw - 4.5rem), 37.5rem) 100% !important;
-      }
-      /* sit the bar in the empty space at the bottom of the row instead of
-         over the title (the app's own bottom-2 lands 52px up on phones) */
-      div[data-lecture-index] > div:has(> [role="progressbar"][aria-label^="نسبة تحميل محاضرة"]) {
-        bottom: 6px !important;
-      }
-      /* the percentage above the bar, right-aligned */
-      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"] {
-        overflow: visible !important;
-        position: relative !important;
-      }
-      [role="progressbar"][aria-label^="نسبة تحميل محاضرة"]::after {
-        content: attr(aria-valuenow) "%";
-        position: absolute;
-        right: 0;
-        top: -13px;
-        font-family: Tajawal, system-ui, sans-serif;
-        font-size: 10px;
-        font-weight: 800;
-        line-height: 1;
-        color: #1d7a46;
-        direction: ltr;
       }
       .boot-home { min-height: 100dvh; background: #f9ccd9; font-family: Tajawal, system-ui, sans-serif; color: #263238; }
       .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; }
@@ -307,220 +254,169 @@
         cursor: pointer;
       }
     </style>
-    <style id="boot-gate">
-      /* First paint is the real app. Nothing is drawn until React mounts:
-         the root stays hidden and the page background stays plain, so no
-         half-built screen (skeleton grid, progress bar, pink flash) can
-         ever appear. The class is removed in the loader the moment the app
-         puts its first element into the root. */
-      html.app-booting,
-      html.app-booting body { background: #f7f5f6 !important; }
-      html.app-booting [data-generated-space-root] { visibility: hidden; }
-    </style>
   </head>
   <body>
     <div class="hatch-space-root" data-generated-space-root="">
+<div class="boot-home" aria-hidden="true"><div class="boot-head"><div class="t">꧁ الهاشمي ꧂</div><div class="s">Al Hashemi</div></div><div class="boot-main"><div class="boot-card">كيف تشعر اليوم يا Hashem؟<div class="boot-faces"><span>😊</span><span>🙂</span><span>😐</span><span>😔</span><span>😢</span></div></div><div class="boot-grid"><div class="boot-tile"><span class="ic" aria-hidden="true">📿</span>أذكار المسلم</div><div class="boot-tile"><span class="ic" aria-hidden="true">💖</span>ركن السعادة</div><div class="boot-tile"><span class="ic" aria-hidden="true">📖</span>قصص إسلامية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🕌</span>القرآن الكريم</div><div class="boot-tile"><span class="ic" aria-hidden="true">📚</span>المكتبة الشاملة</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌙</span>إسلاميات عامة</div><div class="boot-tile"><span class="ic" aria-hidden="true">📿</span>المسبحة</div><div class="boot-tile"><span class="ic" aria-hidden="true">✨</span>منوعات إسلامية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🎙️</span>خطب ومحاضرات</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌿</span>أثر طيب</div><div class="boot-tile"><span class="ic" aria-hidden="true">🤲</span>حلقات الذكر</div><div class="boot-tile"><span class="ic" aria-hidden="true">💭</span>تدبّر</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌴</span>إبني جنتك</div><div class="boot-tile"><span class="ic" aria-hidden="true">⚖️</span>حاسب نفسك</div><div class="boot-tile"><span class="ic" aria-hidden="true">🏆</span>كل يوم تحدي</div><div class="boot-tile"><span class="ic" aria-hidden="true">ﷺ</span>حياة الرسول ﷺ</div><div class="boot-tile"><span class="ic" aria-hidden="true">📜</span>أحاديث الرسول</div><div class="boot-tile"><span class="ic" aria-hidden="true">⭐</span>مائة من العظماء</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌱</span>تنمية بشرية</div><div class="boot-tile"><span class="ic" aria-hidden="true">🕊️</span>مواعظ وعبر</div><div class="boot-tile"><span class="ic" aria-hidden="true">🧠</span>اختبر ثقافتك</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌸</span>المرأة والأسرة</div><div class="boot-tile"><span class="ic" aria-hidden="true">❓</span>كيف؟</div><div class="boot-tile"><span class="ic" aria-hidden="true">💧</span>قصص الرقائق</div><div class="boot-tile"><span class="ic" aria-hidden="true">🤲</span>عباد الرحمن</div><div class="boot-tile"><span class="ic" aria-hidden="true">🌅</span>إلى الهدى</div><div class="boot-tile"><span class="ic" aria-hidden="true">🧒</span>قصص للأطفال</div></div></div><div class="boot-nav"><span>التقويم</span><span>أوقات الصلاة</span><span>لندعو معاً</span><span>عن التطبيق</span><span>المزيد</span></div></div>
     </div>
     <script>
       (function () {
-        /* Boot loader v3 (2026-12-13).
-           The app cannot paint until texts.js + images.js + audio1.js +
-           audio2.js + app.js are all parsed (app.js reads the globals at
-           the top level), so all five download in parallel and execute in
-           order. What changed from v2:
-             - no time-based "heal": a slow connection is never mistaken
-               for a broken one, so the splash can no longer loop;
-             - no cache wiping: a failed file is retried on its own with a
-               cache-busting parameter (the old heal deleted the 13MB cache
-               and re-downloaded it from zero on every attempt);
-             - real per-file retries, then one honest error screen with a
-               button. Never an automatic reload. */
-        var files = [
-          { src: "images.js?v=app-v5", w: 3.30 },
-          { src: "audio1.js?v=app-v5", w: 2.72 },
-          { src: "audio2.js?v=app-v5", w: 1.86 },
-          { src: "texts.js?v=app-v5", w: 0.88 },
-          { src: "app.js?v=app-v5", w: 4.53 }
-        ];
-        var total = 0, i;
-        for (i = 0; i < files.length; i++) total += files[i].w;
-        window.__APP_SHELL_FILES = files.map(function (f) { return f.src; });
-
-        var root = document.querySelector("[data-generated-space-root]");
-        var loadedW = 0, lastMove = Date.now(), mounted = false;
-
-        function screen(html) {
-          if (!root) return;
-          root.innerHTML =
-            '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
-            html + "</div>";
+        var files = ["images.js?v=app-v6", "audio1.js?v=app-v6", "audio2.js?v=app-v6", "texts.js?v=app-v6", "app.js?v=app-v6"];
+        // Self-healing boot (2026-12-13): mixed-version cache after rapid
+        // publishes showed the error page while ONLINE. On any shell
+        // script failure while online: clear shell caches, ask the SW to
+        // rebuild + update, reload once bypassing cache. Error page only
+        // when genuinely offline (or heal already tried this session).
+        window.__bootHeal = function () {
+          var root = document.querySelector("[data-generated-space-root]");
+          if (root) {
+            root.innerHTML =
+              '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
+              '<div class="boot-spinner"></div>' +
+              '<div style="font-size:19px;font-weight:800">جارٍ إصلاح التطبيق وتحديثه…</div></div>';
+          }
+          var done = function () {
+            try { sessionStorage.setItem("al-hashemi-healed-app-v2", "1"); } catch (e) {}
+            location.replace(location.pathname + "?heal=" + Date.now());
+          };
+          var jobs = [];
+          if (window.caches && caches.keys) {
+            jobs.push(caches.keys().then(function (keys) {
+              return Promise.all(keys.filter(function (k) {
+                return k.indexOf("al-hashemi-") === 0;
+              }).map(function (k) { return caches.delete(k); }));
+            }).catch(function () {}));
+          }
+          if ("serviceWorker" in navigator) {
+            jobs.push(navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (!reg) return;
+              if (reg.active) reg.active.postMessage({ type: "al-hashemi-rebuild-shell" });
+              return reg.update().catch(function () {});
+            }).catch(function () {}));
+          }
+          Promise.all(jobs).then(done, done);
+          setTimeout(done, 6000);
+        };
+        function bootError() {
+          var root = document.querySelector("[data-generated-space-root]");
+          if (root && !window.__bootFailed) {
+            window.__bootFailed = true;
+            root.innerHTML =
+              '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
+              '<div style="font-size:20px;font-weight:800">البرنامج ما قدرش يكمّل فتحه</div>' +
+              '<div style="font-size:16px">افتحه مرة واحدة وانت أونلاين، وبعدها هيفتح من غير نت على طول</div>' +
+              '<button onclick="window.__bootHeal()" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button></div>';
+          }
         }
-
-        function fail(reason) {
-          if (mounted || !root) return;
-          /* One automatic repair per session: drop older caches (a stale
-             shell from an earlier version is the only way a retry can keep
-             failing) and reload once. Bounded, so it can never loop. */
-          var tried = false;
-          try { tried = !!sessionStorage.getItem("al-hashemi-hard-reset"); } catch (e) {}
-          if (!tried && navigator.onLine !== false) {
-            try { sessionStorage.setItem("al-hashemi-hard-reset", "1"); } catch (e) {}
-            if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-              try {
-                navigator.serviceWorker.controller.postMessage({ type: "al-hashemi-hard-reset" });
-              } catch (e) {}
+        var weights = [3.3, 2.72, 1.86, 0.88, 4.53], loadedW = 0, totalW = 13.29;
+        var prog = document.createElement("div");
+        prog.id = "boot-progress";
+        prog.style.cssText = "background:#fff;border-radius:1rem;padding:10px 14px;margin:0 0 12px;text-align:center;font-weight:800;font-size:15px";
+        prog.innerHTML = '<div id="boot-progress-text">جارٍ الفتح… 0%</div><div style="height:8px;background:#f3d7e0;border-radius:99px;margin-top:8px;overflow:hidden"><div id="boot-progress-fill" style="height:100%;width:0;background:linear-gradient(90deg,#2196d6,#e91e63);border-radius:99px;transition:width .4s"></div></div>';
+        var bootMain = document.querySelector(".boot-main");
+        if (bootMain) bootMain.insertBefore(prog, bootMain.firstChild);
+        function setProgress() {
+          var pct = Math.min(99, Math.round((loadedW / totalW) * 100));
+          var t = document.getElementById("boot-progress-text");
+          var f = document.getElementById("boot-progress-fill");
+          if (t) t.textContent = "جارٍ الفتح… " + pct + "%";
+          if (f) f.style.width = pct + "%";
+        }
+        // Tap queue: taps on skeleton tiles navigate after mount.
+        var queuedTile = null;
+        document.addEventListener("click", function (e) {
+          var tile = e.target && e.target.closest && e.target.closest(".boot-tile");
+          if (!tile) return;
+          queuedTile = tile.textContent.replace(/[^\u0600-\u06FF\s]/g, "").trim();
+          tile.style.outline = "3px solid #e91e63";
+          var t = document.getElementById("boot-progress-text");
+          if (t) t.textContent = "جارٍ الفتح… هنروح ل" + queuedTile + " على طول";
+        });
+        var mountPoll = setInterval(function () {
+          if (document.querySelector(".boot-home")) return;
+          clearInterval(mountPoll);
+          if (!queuedTile) return;
+          var label = queuedTile; queuedTile = null;
+          setTimeout(function () {
+            var els = document.querySelectorAll("button,[role=button],a,div");
+            var best = null;
+            for (var k = 0; k < els.length; k++) {
+              var tx = (els[k].textContent || "").trim();
+              if (tx === label || (tx.indexOf(label) >= 0 && tx.length < label.length + 30)) {
+                if (!best || tx.length < best.textContent.trim().length) best = els[k];
+              }
             }
-            setTimeout(function () { location.replace(location.pathname); }, 600);
+            if (best) best.click();
+          }, 350);
+        }, 300);
+        var scriptError = false;
+        function load() {
+          files.forEach(function (src, idx) {
+            var s = document.createElement("script");
+            s.src = src;
+            s.async = false;
+            s.onload = function () { loadedW += weights[idx] || 1; setProgress(); };
+            s.onerror = function () {
+              scriptError = true;
+              if (window.__bootFailed) return;
+              var healed = false;
+              try { healed = !!sessionStorage.getItem("al-hashemi-healed-app-v2"); } catch (e) {}
+              if (navigator.onLine && !healed) window.__bootHeal();
+              else bootError();
+            };
+            document.head.appendChild(s);
+          });
+        }
+        // Boot watchdog: a runtime error or stalled script leaves the
+        // inline skeleton forever with no message. If the app has not
+        // replaced the skeleton in time, self-heal once (online), then
+        // show the honest error. Longer leash after a heal attempt so
+        // slow connections loading ~13MB are not cut off.
+        var healedOnce = false;
+        try { healedOnce = !!sessionStorage.getItem("al-hashemi-healed-app-v2"); } catch (e) {}
+        // Slow-network watchdog: heal ONLY on real script error (above).
+        // Slow-but-progressing loads get minutes, never a heal loop.
+        var watchdogRounds = 0;
+        function watchdog() {
+          if (!document.querySelector(".boot-home")) return; // app mounted
+          watchdogRounds++;
+          if (scriptError) return; // error path already handled
+          if (watchdogRounds < 3) {
+            var t = document.getElementById("boot-progress-text");
+            if (t) t.textContent = "لسه بيفتح، النت بطيء شوية… استنى عليّا";
+            setTimeout(watchdog, 90000);
             return;
           }
-          var offline = navigator.onLine === false;
-          screen(
-            '<div style="font-size:20px;font-weight:800">البرنامج ما قدرش يكمّل فتحه</div>' +
-            '<div style="font-size:16px">' +
-              (offline
-                ? "افتحه مرة واحدة وانت متصل بالنت، وبعدها هيفتح من غير نت على طول"
-                : "الملف اللي فاضل مش راضي ينزل. جرّب تاني، أو افتحه على نت أحسن") +
-            "</div>" +
-            (reason ? '<div style="font-size:12px;opacity:.6">' + reason + "</div>" : "") +
-            '<button onclick="location.replace(location.pathname)" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button>'
-          );
+          if (navigator.onLine && !healedOnce) window.__bootHeal();
+          else bootError();
         }
-
-        /* Reveal on mount: the first thing anyone sees is the real app.
-           The root is hidden by html.app-booting until the app writes its
-           first element into it; that is the only condition, no fonts, no
-           timers. */
-        var slowNote = null;
-        /* The app paints its own «جارٍ التحميل…» state while its first query
-           resolves; that is the fake-looking frame people saw. So the page is
-           revealed when the app has really drawn its home, not merely when it
-           mounted: root has content and no pending text. */
-        function appReady() {
-          if (!root || !root.children.length) return false;
-          var els = root.querySelectorAll("p,div,span");
-          for (var i = 0; i < els.length; i++) {
-            if (els[i].childElementCount) continue;
-            var t = (els[i].textContent || "").trim();
-            if (t === "جارٍ التحميل…" || t === "جارٍ التحميل") return false;
-          }
-          return true;
-        }
-        var mountWatch = setInterval(function () {
-          if (!appReady()) return;
-          clearInterval(mountWatch);
-          mounted = true;
-          if (slowNote && slowNote.parentNode) slowNote.parentNode.removeChild(slowNote);
-          document.documentElement.className =
-            document.documentElement.className.replace(/\s*app-booting\b/, "");
-        }, 50);
-
-        /* Hard safety: a page that never mounts must not stay blank. */
-        setTimeout(function () {
-          if (mounted) return;
-          if (appReady()) return;
-          document.documentElement.className =
-            document.documentElement.className.replace(/\s*app-booting\b/, "");
-        }, 20000);
-
-        function inject(src, weight, onok, onfail, attempt) {
-          var s = document.createElement("script");
-          s.src = attempt ? src + "&r=" + attempt : src;
-          s.async = false;
-          s.onload = function () {
-            loadedW += weight;
-            lastMove = Date.now();
-            onok();
-          };
-          s.onerror = function () {
-            if (attempt < 2) {
-              setTimeout(function () { inject(src, weight, onok, onfail, attempt + 1); }, 1200 * (attempt + 1));
-            } else {
-              onfail();
-            }
-          };
-          document.head.appendChild(s);
-        }
-
-        var pendingData = 4, dataFailed = null;
-        function dataDone(name, ok) {
-          if (!ok && !dataFailed) dataFailed = name;
-          if (--pendingData > 0) return;
-          if (dataFailed) { fail(dataFailed + " مش نزل"); return; }
-          loadApp();
-        }
-
-        function loadApp() {
-          var f = files[4];
-          inject(f.src, f.w, function () {
-            /* app.js executed: React is mounting. If the splash is still
-               here shortly after, the app itself threw. */
-            setTimeout(function () {
-              if (mounted || (root && root.children.length)) return;
-              fail("app.js");
-            }, 12000);
-          }, function () {
-            fail("app.js مش نزل");
-          }, 0);
-        }
-
-        /* Only a real stall (no bytes for 90s) surfaces the retry button.
-           A slow-but-moving load is never interrupted. */
-        var stall = setInterval(function () {
-          if (mounted || !root) return;
-          if (Date.now() - lastMove < 90000) return;
-          clearInterval(stall);
-          fail("التحميل واقف");
-        }, 5000);
-        var slow = setTimeout(function () {
-          if (mounted || !document.body) return;
-          slowNote = document.createElement("div");
-          slowNote.id = "boot-slow-note";
-          slowNote.style.cssText =
-            "position:fixed;left:0;right:0;bottom:22px;text-align:center;" +
-            "font-family:Tajawal,system-ui,sans-serif;font-size:14px;color:#8a7f84";
-          slowNote.textContent = "النت بطيء… بنحمّل التطبيق";
-          document.body.appendChild(slowNote);
-        }, 15000);
-
-        function start() {
-          for (var k = 0; k < 4; k++) {
-            (function (f) {
-              inject(f.src, f.w, function () { dataDone(f.src, true); }, function () { dataDone(f.src, false); }, 0);
-            })(files[k]);
-          }
-        }
-
+        setTimeout(watchdog, 90000);
         if (window.requestAnimationFrame) {
-          requestAnimationFrame(function () { requestAnimationFrame(start); });
+          requestAnimationFrame(function () { requestAnimationFrame(load); });
         } else {
-          setTimeout(start, 0);
+          setTimeout(load, 0);
         }
       })();
     </script><script>
-      /* Service worker v3. No auto-reload on update any more: a new worker's
-         cache is picked up by the next open, and a reload in the middle of a
-         slow first load used to restart the whole 13MB download. */
       if ("serviceWorker" in navigator) {
+        var hadController = !!navigator.serviceWorker.controller;
+        var swReloaded = false;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (!hadController || swReloaded) return;
+          try {
+            if (sessionStorage.getItem("al-hashemi-sw-reloaded")) return;
+            sessionStorage.setItem("al-hashemi-sw-reloaded", "1");
+          } catch (e) {}
+          swReloaded = true;
+          try { sessionStorage.setItem("al-hashemi-just-updated", "1"); } catch (e) {}
+          window.location.reload();
+        });
         navigator.serviceWorker
           .register("sw.js", { updateViaCache: "none" })
           .then(function (reg) {
             if (reg && reg.update) reg.update().catch(function () {});
           })
           .catch(function () {});
-        /* Once the app has replaced the splash, ask the worker to top up its
-           cache so the next open is instant and the app works with no network
-           even if this visit is cut short. */
-        var fillTimer = setInterval(function () {
-          if (document.documentElement.className.indexOf("app-booting") >= 0) return;
-          clearInterval(fillTimer);
-          if (!navigator.serviceWorker.controller) return;
-          try {
-            navigator.serviceWorker.controller.postMessage({
-              type: "al-hashemi-fill",
-              urls: window.__APP_SHELL_FILES || []
-            });
-          } catch (e) {}
-        }, 1500);
       }
     </script><script>
       (function () {
@@ -684,12 +580,6 @@
         window.addEventListener("appinstalled", finishInstalled);
         function maybeShowBar() {
           if (installed || bar) return;
-          /* While the page is still booting there is nothing behind the bar
-             yet, so wait for the app to be on screen. */
-          if (document.documentElement.className.indexOf("app-booting") >= 0) {
-            setTimeout(maybeShowBar, 300);
-            return;
-          }
           buildBar();
           if (navigator.getInstalledRelatedApps) {
             navigator
@@ -712,7 +602,7 @@
     });</script>
   <script>
       (function () {
-        var VER = "app-v5";
+        var VER = "app-v2";
         try {
           var prev = localStorage.getItem("al-hashemi-ver");
           var just = sessionStorage.getItem("al-hashemi-just-updated");

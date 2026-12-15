@@ -38,3 +38,115 @@ li[data-flip="1"] {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ===== البحث في آيات القرآن الكريم (2026-12-15) ===== */
+.qs-overlay{position:fixed;inset:0;z-index:90;background:#f8c3d2;overflow:hidden;display:flex;flex-direction:column;font-family:Rubik,Tajawal,sans-serif;-webkit-user-select:none;user-select:none}
+.qs-bar{margin:14px 14px 0;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(120,50,70,.18);display:flex;align-items:center;gap:4px;padding:8px 10px;direction:ltr}
+.qs-back{background:none;border:0;padding:4px;cursor:pointer;flex:none}
+.qs-back svg{width:30px;height:30px;display:block}
+.qs-input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;color:#263238;text-align:right;direction:rtl;-webkit-user-select:text;user-select:text}
+.qs-input::placeholder{color:#455a64}
+.qs-clear{background:none;border:0;padding:4px;cursor:pointer;flex:none}
+.qs-clear svg{width:26px;height:26px;display:block}
+.qs-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 40px}
+.qs-home{text-align:center;padding-top:16vh;max-width:560px;margin:0 auto}
+.qs-mag{width:76px;height:76px}
+.qs-title{font-size:26px;font-weight:800;color:#111;margin:22px 0 14px}
+.qs-desc{font-size:17px;line-height:1.9;color:#263238;margin:0 0 26px}
+.qs-chips-label{font-size:17px;font-weight:800;color:#111;margin:0 0 14px}
+.qs-chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.qs-chip{background:#eef7f8;border:1.6px solid #7fc7cf;color:#1293a5;border-radius:999px;padding:9px 20px;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.qs-chip:active{background:#d9eff2}
+.qs-msg{text-align:center;padding-top:18vh;font-size:17px;color:#37474f;line-height:1.8}
+.qs-retry,.qs-more{display:block;margin:18px auto 0;background:#0e9594;color:#fff;border:0;border-radius:999px;padding:11px 30px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.qs-count{text-align:center;font-weight:800;color:#37474f;margin:22px 0 12px;font-size:15px}
+.qs-results{display:flex;flex-direction:column;gap:10px;max-width:640px;margin:14px auto 0}
+.qs-verse-card,.qs-surah-card{background:#fff;border:0;border-radius:16px;box-shadow:0 2px 6px rgba(120,50,70,.15);padding:16px 18px;text-align:right;cursor:pointer;font:inherit;width:100%}
+.qs-verse-text{display:block;font-size:19px;line-height:2;color:#111}
+.qs-verse-ref{display:block;margin-top:8px;font-size:13px;font-weight:800;color:#0e7c86}
+.qs-surah-name{display:block;font-size:21px;font-weight:800;color:#111}
+.qs-surah-meta{display:block;margin-top:4px;font-size:13px;font-weight:700;color:#607d8b}
+.qs-surah-title{text-align:center;font-size:26px;font-weight:800;color:#111;margin:26px 0 4px}
+.qs-detail{max-width:640px;margin:22px auto 0;background:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(120,50,70,.15);padding:22px}
+.qs-detail-ref{margin:0 0 10px;font-size:14px}
+.qs-detail-verse{font-size:23px;line-height:2.2;color:#111;margin:0 0 8px}
+.qs-tafsir-title{font-size:18px;font-weight:800;color:#0e7c86;margin:22px 0 8px}
+.qs-tafsir-text{font-size:16.5px;line-height:2;color:#263238;margin:0}
+.qs-trash{background:none;border:0;padding:4px;cursor:pointer;flex:none;font-size:20px;color:#607d8b}
+.qs-stats{background:#eef7f8;border:1.6px solid #7fc7cf;border-radius:16px;padding:14px 18px;max-width:640px;margin:18px auto 0;text-align:right}
+.qs-stats-title{margin:0 0 6px;font-weight:800;color:#0e7c86;font-size:16px}
+.qs-stats-line{margin:0;font-size:15.5px;font-weight:700;color:#263238}
+.qs-dot{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:-2px}
+.qs-dot-green{background:#43a047}.qs-dot-blue{background:#1e88e5}
+.qs-card{background:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(120,50,70,.15);padding:16px 18px 8px}
+.qs-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.qs-card-surah{font-size:19px;font-weight:800;color:#2e7d32}
+.qs-card-en{color:#111;font-size:16px}
+.qs-badges{display:flex;gap:6px}
+.qs-badge{border-radius:9px;padding:3px 12px;font-size:13.5px;font-weight:800;border:1.6px solid}
+.qs-badge-ayah{color:#1565c0;border-color:#64b5f6;background:#e3f2fd}
+.qs-badge-makki{color:#2e7d32;border-color:#81c784;background:#e8f5e9}
+.qs-badge-madani{color:#1565c0;border-color:#64b5f6;background:#e3f2fd}
+.qs-card-verse{font-size:22px;line-height:2.15;color:#111;margin:14px 0 6px}
+.qs-hl{background:#fff59d;color:#c62828;padding:0 3px;border-radius:4px}
+.qs-tafsir-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.qs-show-tafsir{background:none;border:0;color:#1293a5;font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;padding:6px 0}
+.qs-tafsir-chips{display:flex;gap:8px}
+.qs-tchip{background:#fff;border:1.6px solid #b0bec5;color:#37474f;border-radius:10px;padding:7px 16px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.qs-tchip-on{background:#ffb74d;border-color:#ffb74d;color:#4e342e}
+.qs-tafsir-box{margin-top:10px;background:#fff8e1;border-radius:12px;padding:14px 16px}
+.qs-tafsir-loading{margin:0;color:#607d8b;font-weight:700}
+.qs-actions{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eceff1;margin-top:12px;padding:8px 2px 4px}
+.qs-act{background:none;border:0;font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;padding:6px 8px}
+.qs-act-share{color:#fb8c00;font-size:19px}
+.qs-act-image{color:#fb8c00;font-size:17px}
+.qs-act-read,.qs-act-irab{color:#2e7d32}
+.qs-act-tafsir{color:#1293a5}
+.qs-act-play{color:#1565c0;font-size:17px}
+.qs-note{margin:6px 0 10px;color:#b71c1c;font-weight:700;font-size:14.5px;text-align:center}
+/* ترقية 2026-12-15: إعراب + صانع بطاقات + خيارات */
+.qs-sheet-wrap{position:absolute;inset:0;background:rgba(60,20,35,.55);z-index:5;display:flex;align-items:flex-end;justify-content:center}
+.qs-sheet{background:#f4f6f8;width:100%;max-width:640px;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 18px 26px;box-shadow:0 -4px 24px rgba(0,0,0,.25)}
+.qs-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.qs-sheet-head h2{font-size:20px;font-weight:800;color:#111;margin:0}
+.qs-sheet-x{background:none;border:2px solid #37474f;border-radius:50%;width:34px;height:34px;font-size:15px;cursor:pointer;color:#37474f}
+.qs-sheet-btn{display:block;width:100%;margin-top:16px;background:#0e9594;color:#fff;border:0;border-radius:999px;padding:13px;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.qs-opt{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:10px;font-size:16px;font-weight:700;color:#263238;cursor:pointer}
+.qs-opt input{width:20px;height:20px;accent-color:#0e9594}
+.qs-opt-col{flex-direction:column;align-items:stretch}
+.qs-select{font:inherit;font-size:16px;padding:10px;border:1.6px solid #b0bec5;border-radius:10px;background:#fff}
+.qs-irab-verse{font-size:21px;line-height:2.1;color:#111;background:#fff;border-radius:14px;padding:16px;margin:0}
+.qs-irab-ref{font-weight:800;color:#0e7c86;margin:10px 2px}
+.qs-irab-word{display:flex;gap:14px;background:#fff;border-radius:12px;padding:12px 16px;margin-bottom:8px;align-items:flex-start}
+.qs-irab-form{font-size:20px;font-weight:800;color:#2e7d32;min-width:92px}
+.qs-irab-desc{font-size:15px;line-height:1.9;color:#263238}
+.qs-irab-src{font-size:13px;color:#607d8b;text-align:center;margin-top:14px}
+.qs-cm-card{border-radius:18px;padding:34px 22px 20px;text-align:center;transition:background .2s}
+.qs-cm-verse{margin:0;line-height:2.1;font-weight:600}
+.qs-cm-tafsir{font-size:14.5px;line-height:1.9;opacity:.94;margin:16px 0 0}
+.qs-cm-badge{display:inline-block;margin-top:20px;background:rgba(255,255,255,.22);border-radius:8px;padding:6px 18px;font-weight:800;font-size:14.5px}
+.qs-cm-footer{margin:16px 0 0;font-weight:800;font-size:14px}
+.qs-cm-label{font-weight:800;color:#111;margin:18px 0 10px;font-size:15.5px}
+.qs-cm-themes{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.qs-cm-theme{flex:none;display:flex;align-items:center;gap:7px;background:#fff;border:1.6px solid #cfd8dc;border-radius:999px;padding:9px 18px;font:inherit;font-size:15px;font-weight:800;color:#37474f;cursor:pointer}
+.qs-cm-theme-on{background:#17a2b8;border-color:#17a2b8;color:#fff}
+.qs-cm-dot{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+.qs-cm-row{display:flex;gap:10px;margin-top:14px;align-items:stretch}
+.qs-cm-size{display:flex;align-items:center;gap:12px;background:#fff;border-radius:999px;padding:6px 14px;font-weight:800}
+.qs-cm-size button{background:none;border:0;font-size:20px;font-weight:800;cursor:pointer;color:#37474f;padding:2px 6px}
+.qs-cm-toggle{flex:1;background:#fff;border:1.6px solid #cfd8dc;border-radius:999px;font:inherit;font-size:15px;font-weight:800;color:#37474f;cursor:pointer;padding:10px}
+.qs-cm-toggle-on{background:#17a2b8;border-color:#17a2b8;color:#fff}
+.qs-cm-save{flex:1;background:#fff;border:1.6px solid #cfd8dc;border-radius:999px;font:inherit;font-size:15.5px;font-weight:800;color:#263238;cursor:pointer;padding:13px}
+.qs-cm-share{flex:1;background:#17a2b8;border:0;border-radius:999px;font:inherit;font-size:15.5px;font-weight:800;color:#fff;cursor:pointer;padding:13px}
+
+/* ===== Welcome message popup ===== */
+.welcome-overlay{position:fixed;inset:0;z-index:99999;background:rgba(90,40,60,.45);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .25s ease;font-family:inherit}
+.welcome-overlay.welcome-show{opacity:1}
+.welcome-modal{position:relative;background:linear-gradient(180deg,#fff5f8,#ffffff);border:2px solid #f6b8cb;border-radius:26px;max-width:420px;width:100%;padding:34px 24px 24px;text-align:center;box-shadow:0 18px 50px rgba(160,60,100,.35);transform:translateY(14px) scale(.97);transition:transform .25s ease}
+.welcome-overlay.welcome-show .welcome-modal{transform:none}
+.welcome-close{position:absolute;top:12px;inset-inline-end:12px;width:36px;height:36px;border:0;border-radius:50%;background:#fde3ec;color:#c2185b;font-size:17px;font-weight:800;cursor:pointer;line-height:1}
+.welcome-text{color:#4a2b3a;font-size:17px;line-height:1.9}
+.welcome-text p{margin:0 0 12px}
+.welcome-title{font-size:20px;font-weight:800;color:#ad1457;line-height:1.7}
+.welcome-start{display:block;width:100%;margin-top:8px;background:linear-gradient(135deg,#ec407a,#c2185b);color:#fff;border:0;border-radius:999px;font:inherit;font-size:18px;font-weight:800;padding:14px;cursor:pointer;box-shadow:0 8px 20px rgba(194,24,91,.35)}
+.welcome-start:active{transform:scale(.98)}
