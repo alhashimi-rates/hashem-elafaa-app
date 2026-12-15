@@ -156,3 +156,13 @@ li[data-flip="1"] {
    the app uses. In standalone/PWA/APK the page runs under the status bar; this keeps
    the search bar clear of it. In a normal browser tab env() is 0, so nothing moves. */
 .qs-overlay{padding-top:env(safe-area-inset-top,0px)}
+
+/* Card maker (2026-12-15): a box for the user's own text, and all ten colours
+   visible at once instead of a row that scrolled four into view. */
+.qs-cm-input-label{display:block;font-weight:800;color:#111;margin:14px 0 6px;font-size:15px}
+.qs-cm-input{width:100%;box-sizing:border-box;border:1.6px solid #cfd8dc;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;font-weight:600;color:#263238;background:#fff;resize:vertical;min-height:58px;line-height:1.7}
+.qs-cm-input:focus{outline:none;border-color:#17a2b8;box-shadow:0 0 0 3px rgba(23,162,184,.18)}
+.qs-cm-themes{flex-wrap:wrap;overflow-x:visible;gap:7px}
+.qs-cm-theme{flex:1 1 auto;min-width:0;justify-content:center;padding:8px 12px;font-size:14px}
+/* keep the sheet clear of the floating install bar, so the last colour row is never behind it */
+body:has(#install-bar) .qs-sheet{padding-bottom:calc(26px + 104px)}
