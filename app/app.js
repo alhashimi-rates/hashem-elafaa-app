@@ -1166,8 +1166,10 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
     { name: "رمادي", bg: "#37474f", fg: "#ffffff", dot: "#90a4ae" },
     { name: "أسود", bg: "#141414", fg: "#f5f5f5", dot: "#424242" }
   ];
+  var BG_LIST = [];
+  for (var __bgN = 1; __bgN <= 28; __bgN++) BG_LIST.push(__bgN);
   function openCardMaker(m) {
-    var st = { theme: 3, size: 22, showRev: true, showTafsir: false, tafsir: "", custom: "" };
+    var st = { theme: 3, size: 22, showRev: true, showTafsir: false, tafsir: "", custom: "", bg: 0, bgImg: null };
     var rev = m.surah.revelationType === "Meccan" ? "مكية" : "مدنية";
     function badge() {
       return m.surah.name.replace(/^سُورَةُ\s*/, "سورة ") + (st.showRev ? " (" + rev + ")" : "") + " - الآية " + m.numberInSurah;
@@ -1184,6 +1186,11 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       '<div class="qs-cm-themes">' + THEMES.map(function (t, i) {
         return '<button type="button" class="qs-cm-theme" data-theme="' + i + '"><span class="qs-cm-dot" style="background:' + t.dot + '"></span>' + t.name + "</button>";
       }).join("") + "</div>" +
+      '<p class="qs-cm-label">خلفيات (اختياري):</p>' +
+      '<div class="qs-cm-bgs" id="qs-cm-bgs"><button type="button" class="qs-cm-bg qs-cm-bg-none qs-cm-bg-on" data-bg="0">بدون</button>' +
+      BG_LIST.map(function (n) {
+        return '<button type="button" class="qs-cm-bg" data-bg="' + n + '"><img src="bg/thumb/' + n + '.webp" alt="" loading="lazy" decoding="async"></button>';
+      }).join("") + "</div>" +
       '<div class="qs-cm-row"><span class="qs-cm-size"><button type="button" id="qs-cm-plus" aria-label="تكبير الخط">+</button>' +
       '<span id="qs-cm-size-num">22</span><button type="button" id="qs-cm-minus" aria-label="تصغير الخط">-</button></span>' +
       '<button type="button" class="qs-cm-toggle" id="qs-cm-rev">مكية/مدنية</button>' +
@@ -1195,7 +1202,16 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       badgeEl = sh.querySelector("#qs-cm-badge"), tafEl = sh.querySelector("#qs-cm-tafsir");
     function paint() {
       var t = THEMES[st.theme];
-      preview.style.background = t.bg; preview.style.color = t.fg;
+      if (st.bg) {
+        preview.style.background = 'url("bg/full/' + st.bg + '.webp") center/cover no-repeat';
+        preview.style.color = "#ffffff";
+        preview.style.boxShadow = "inset 0 0 0 999px rgba(0,0,0,0.38)";
+        preview.classList.add("qs-cm-card-bg");
+      } else {
+        preview.style.background = t.bg; preview.style.color = t.fg;
+        preview.style.boxShadow = "none";
+        preview.classList.remove("qs-cm-card-bg");
+      }
       verseEl.textContent = st.custom.trim() ? st.custom : "﴿ " + m.text + " ﴾";
       verseEl.style.fontSize = st.size + "px";
       badgeEl.textContent = badge();
@@ -1204,6 +1220,7 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       tafEl.textContent = st.tafsir;
       sh.querySelector("#qs-cm-size-num").textContent = st.size;
       sh.querySelectorAll(".qs-cm-theme").forEach(function (b, i) { b.classList.toggle("qs-cm-theme-on", i === st.theme); });
+      sh.querySelectorAll(".qs-cm-bg").forEach(function (b) { b.classList.toggle("qs-cm-bg-on", +b.getAttribute("data-bg") === st.bg); });
       sh.querySelector("#qs-cm-rev").classList.toggle("qs-cm-toggle-on", st.showRev);
       sh.querySelector("#qs-cm-taf").classList.toggle("qs-cm-toggle-on", st.showTafsir);
     }
@@ -1211,6 +1228,14 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       b.addEventListener("click", function () { st.theme = +b.getAttribute("data-theme"); paint(); });
     });
     sh.querySelector("#qs-cm-input").addEventListener("input", function (e) { st.custom = e.target.value; paint(); });
+    sh.querySelectorAll(".qs-cm-bg").forEach(function (b) {
+      b.addEventListener("click", function () {
+        st.bg = +b.getAttribute("data-bg");
+        st.bgImg = null;
+        if (st.bg) { var im = new Image(); im.src = "bg/full/" + st.bg + ".webp"; st.bgImg = im; }
+        paint();
+      });
+    });
     sh.querySelector("#qs-cm-plus").addEventListener("click", function () { if (st.size < 34) st.size += 2; paint(); });
     sh.querySelector("#qs-cm-minus").addEventListener("click", function () { if (st.size > 14) st.size -= 2; paint(); });
     sh.querySelector("#qs-cm-rev").addEventListener("click", function () { st.showRev = !st.showRev; paint(); });
@@ -1244,8 +1269,19 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
       var H = pad * 2 + vLines.length * fontPx * 1.9 + (tLines.length ? 30 + tLines.length * 52 : 0) + (hasBadge ? 170 : 80);
       cv.height = Math.max(760, Math.round(H));
       ctx = cv.getContext("2d");
-      ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, cv.height);
-      ctx.fillStyle = t.fg; ctx.textAlign = "center"; ctx.direction = "rtl";
+      var bgImg = st.bg && st.bgImg && st.bgImg.complete && st.bgImg.naturalWidth ? st.bgImg : null;
+      if (bgImg) {
+        var iw = bgImg.naturalWidth, ih = bgImg.naturalHeight, sc = Math.max(W / iw, cv.height / ih);
+        var dw = iw * sc, dh = ih * sc;
+        ctx.drawImage(bgImg, (W - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.fillRect(0, 0, W, cv.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 14;
+      } else {
+        ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, cv.height);
+        ctx.fillStyle = t.fg;
+      }
+      ctx.textAlign = "center"; ctx.direction = "rtl";
       var y = pad + fontPx;
       ctx.font = "600 " + fontPx + "px Rubik, Tajawal, sans-serif";
       vLines.forEach(function (l) { ctx.fillText(l, W / 2, y); y += fontPx * 1.9; });
@@ -1261,12 +1297,12 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
         var bw2 = ctx.measureText(badge()).width + 56;
         ctx.globalAlpha = .22; ctx.fillStyle = "#ffffff";
         if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect((W - bw2) / 2, y - 44, bw2, 64, 12); ctx.fill(); }
-        ctx.globalAlpha = 1; ctx.fillStyle = t.fg;
+        ctx.globalAlpha = 1; ctx.fillStyle = bgImg ? "#ffffff" : t.fg;
         ctx.fillText(badge(), W / 2, y);
       } else {
         footY = y + 10;
       }
-      ctx.fillStyle = t.fg;
+      ctx.fillStyle = bgImg ? "#ffffff" : t.fg;
       ctx.font = "700 32px Rubik, Tajawal, sans-serif";
       ctx.fillText("تطبيق ꧁ الهاشمي ꧂ - موسوعة إسلامية شاملة", W / 2, footY);
       return cv;

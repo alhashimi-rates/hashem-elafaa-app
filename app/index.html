@@ -19,12 +19,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v10" media="print" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v10" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v10" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v10" />
-    <link rel="preload" as="script" href="texts.js?v=app-v10" />
-    <link rel="preload" as="script" href="app.js?v=app-v10" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v11" media="print" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v11" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v11" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v11" />
+    <link rel="preload" as="script" href="texts.js?v=app-v11" />
+    <link rel="preload" as="script" href="app.js?v=app-v11" />
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -261,7 +261,7 @@
     </div>
     <script>
       (function () {
-        var files = ["images.js?v=app-v10", "audio1.js?v=app-v10", "audio2.js?v=app-v10", "texts.js?v=app-v10", "app.js?v=app-v10"];
+        var files = ["images.js?v=app-v11", "audio1.js?v=app-v11", "audio2.js?v=app-v11", "texts.js?v=app-v11", "app.js?v=app-v11"];
         // Self-healing boot (2026-12-13): mixed-version cache after rapid
         // publishes showed the error page while ONLINE. On any shell
         // script failure while online: clear shell caches, ask the SW to

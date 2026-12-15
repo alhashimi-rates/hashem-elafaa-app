@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v10';
+const VERSION = 'app-v11';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -29,6 +29,17 @@ const SHELL = [
   'icon-maskable.svg',
 ];
 const ESSENTIAL = ['index.html', 'app.js', 'app.css', 'texts.js', 'images.js', 'audio1.js', 'audio2.js'];
+// Card maker backgrounds: filled in the background after the first open, so they are
+// there offline without making the install wait for them.
+const BG = [];
+for (let n = 1; n <= 28; n++) { BG.push('bg/full/' + n + '.webp', 'bg/thumb/' + n + '.webp'); }
+async function fillBg(cache) {
+  try {
+    if (await cache.match('__bg_filled__')) return;
+    await precache(cache, BG);
+    await cache.put('__bg_filled__', new Response('1'));
+  } catch (e) {}
+}
 const SMALL_SHELL = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg'];
 
 async function precache(cache, list) {
@@ -119,6 +130,12 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
 
+      const bgKey = url.pathname.split('/').slice(-3).join('/');
+      if (BG.indexOf(bgKey) >= 0) {
+        const hit = await cache.match(bgKey);
+        if (hit) return hit;
+      }
+
       if (request.mode === 'navigate') {
         // Network-first: a fresh index can never pair with a stale
         // shell unnoticed; cache only when network truly fails.
@@ -127,6 +144,7 @@ self.addEventListener('fetch', (event) => {
             fetch(request, { cache: heal ? 'reload' : 'no-cache' }), 3500);
           if (response && response.ok) {
             event.waitUntil(cache.put('index.html', response.clone()).catch(() => {}));
+            event.waitUntil(fillBg(cache));
           }
           return response;
         } catch (e) {
@@ -164,12 +182,14 @@ self.addEventListener('fetch', (event) => {
           const clean = url.pathname.split('/').pop();
           if (SHELL.includes(clean)) {
             event.waitUntil(cache.put(clean, response.clone()).catch(() => {}));
+          } else if (BG.indexOf(bgKey) >= 0) {
+            event.waitUntil(cache.put(bgKey, response.clone()).catch(() => {}));
           }
         }
         return response;
       } catch (e) {
         const clean = url.pathname.split('/').pop();
-        const fallback = await cache.match(clean) || await caches.match(clean);
+        const fallback = await cache.match(clean) || (BG.indexOf(bgKey) >= 0 ? await cache.match(bgKey) : null) || await caches.match(clean);
         if (fallback) return fallback;
         throw e;
       }
