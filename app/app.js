@@ -1577,3 +1577,68 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
     else if (tries > 120) { clearInterval(timer); }
   }, 500);
 })();
+
+/*__UPDATE_NOTES__ نافذة «جديد في التحديث» — بتظهر مرة واحدة لكل إصدار
+   أول ما يفتح النسخة بعد التحديث. لكل تحديث جاي: غيّر UPDATE_VERSION
+   وعدّل قائمة UPDATE_ITEMS (أيقونة + عنوان + سطر شرح لكل إضافة). */
+(function () {
+  var UPDATE_VERSION = "app-v27";
+  var UPDATE_ITEMS = [
+    { icon: "🔴", bg: "#fdecec", title: "شريط أحمر تحت عنوان المحاضرة", text: "أول ما تدوس تحميل يملى ويجيب النسبة، ولما يخلص يكتب «تم التحميل»" },
+    { icon: "⬇️", bg: "#e9f9ef", title: "التحميل بيكمل ويشتغل من غير نت", text: "محاضرات حازم شومان وغيرها بقت بتتحمّل للآخر وتشتغل أوفلاين" },
+    { icon: "▶️", bg: "#e3f2fd", title: "الصوت بيشتغل أسرع", text: "أول ما تدوس على المحاضرة تشتغل على طول" },
+    { icon: "⚡", bg: "#fff8e1", title: "إصلاح تعليق نسخة المتصفح", text: "التمرير والتحميل بقوا أخف وأسرع من غير تعليق" }
+  ];
+  var KEY = "al-hashemi-update-seen";
+  try { if (localStorage.getItem(KEY) === UPDATE_VERSION) return; } catch (e) {}
+  var shown = false;
+  function homeReady() {
+    return document.querySelectorAll("button").length > 10 && !document.querySelector(".boot-shell");
+  }
+  function killWelcome() {
+    var w = document.querySelector(".welcome-overlay");
+    if (w) w.remove();
+  }
+  function show() {
+    if (shown) return;
+    shown = true;
+    try { localStorage.setItem(KEY, UPDATE_VERSION); } catch (e) {}
+    killWelcome();
+    var killer = setInterval(killWelcome, 300);
+    setTimeout(function () { clearInterval(killer); }, 2500);
+    var items = UPDATE_ITEMS.map(function (it) {
+      return '<div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #f3d9e2;border-radius:16px;padding:10px 12px;text-align:right">' +
+        '<div style="flex:0 0 auto;width:52px;height:52px;border-radius:14px;background:' + it.bg + ';display:flex;align-items:center;justify-content:center;font-size:27px">' + it.icon + '</div>' +
+        '<div style="min-width:0"><div style="font-weight:800;font-size:16px;color:#263238;line-height:1.5">' + it.title + '</div>' +
+        '<div style="font-size:13.5px;color:#607078;line-height:1.6">' + it.text + '</div></div></div>';
+    }).join("");
+    var overlay = document.createElement("div");
+    overlay.setAttribute("dir", "rtl");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(38,50,56,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:Tajawal,system-ui,sans-serif";
+    overlay.innerHTML =
+      '<div role="dialog" aria-modal="true" aria-label="جديد في التحديث" style="position:relative;background:linear-gradient(180deg,#fff5f8,#ffffff);border-radius:24px;max-width:430px;width:100%;max-height:88dvh;overflow:auto;padding:22px 18px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);text-align:center">' +
+        '<button aria-label="إغلاق" style="position:absolute;top:10px;left:12px;border:0;background:#fdeef3;color:#c2185b;width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:800;cursor:pointer">✕</button>' +
+        '<div style="font-size:44px;line-height:1">🎉</div>' +
+        '<div style="font-size:23px;font-weight:900;color:#ad1457;margin-top:6px">تم التحديث بنجاح</div>' +
+        '<p style="font-size:15px;color:#37474f;line-height:1.9;margin:8px 4px 4px">🌙 أهلًا وسهلًا بك من جديد في تطبيق ꧁ الهاشمي ꧂ 🌙<br>نوّرت التطبيق بوجودك، ونسأل الله أن ينفعك بما فيه ويجعله صدقة جارية 🤲</p>' +
+        '<div style="font-size:16px;font-weight:800;color:#263238;margin:12px 0 8px;text-align:right">جديد في هذا التحديث:</div>' +
+        '<div style="display:flex;flex-direction:column;gap:9px">' + items + '</div>' +
+        '<p style="font-size:14.5px;font-weight:800;color:#6a1b4d;margin:16px 0 4px">تم التحديث عن طريق هاشم احمد</p>' +
+        '<button class="__upd-start" style="margin-top:10px;border:0;border-radius:999px;padding:13px 46px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(233,30,99,.35)">ابدأ</button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    function dismiss() { overlay.remove(); }
+    overlay.querySelector(".__upd-start").addEventListener("click", dismiss);
+    overlay.querySelector("[aria-label='إغلاق']").addEventListener("click", dismiss);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) dismiss(); });
+    document.addEventListener("keydown", function esc(e) {
+      if (e.key === "Escape") { dismiss(); document.removeEventListener("keydown", esc); }
+    });
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    tries++;
+    if (homeReady()) { clearInterval(timer); setTimeout(show, 500); }
+    else if (tries > 120) { clearInterval(timer); }
+  }, 400);
+})();
