@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v25';
+const VERSION = 'app-v26';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -36,6 +36,7 @@ for (let n = 1; n <= 28; n++) { BG.push('bg/full/' + n + '.webp', 'bg/thumb/' + 
 async function fillBg(cache) {
   try {
     if (await cache.match('__bg_filled__')) return;
+    if (await caches.match('__bg_filled__')) return; // older version already has them
     await precache(cache, BG);
     await cache.put('__bg_filled__', new Response('1'));
   } catch (e) {}
@@ -132,7 +133,7 @@ self.addEventListener('fetch', (event) => {
 
       const bgKey = url.pathname.split('/').slice(-3).join('/');
       if (BG.indexOf(bgKey) >= 0) {
-        const hit = await cache.match(bgKey);
+        const hit = await cache.match(bgKey) || await caches.match(bgKey);
         if (hit) return hit;
       }
 
