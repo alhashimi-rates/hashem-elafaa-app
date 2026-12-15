@@ -19,18 +19,18 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v4" media="print" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v4" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v4" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v4" />
-    <link rel="preload" as="script" href="texts.js?v=app-v4" />
-    <link rel="preload" as="script" href="app.js?v=app-v4" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v5" media="print" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v5" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v5" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v5" />
+    <link rel="preload" as="script" href="texts.js?v=app-v5" />
+    <link rel="preload" as="script" href="app.js?v=app-v5" />
     <!-- Classic swipe layer (2026-12-15): turns off the older 3D page-flip
          inside app.js before it can start, and loads swipe.js, which moves the
          dhikr card itself (translateX only) and leaves the header, the «الذكر n
          من m» badge, the counter and the bottom buttons where they are. -->
     <script>window.__mktFlip3d = true;</script>
-    <script src="swipe.js?v=app-v4" defer></script>
+    <script src="swipe.js?v=app-v5" defer></script>
     <script>
       (function () {
         var link = document.getElementById("app-css");
@@ -336,11 +336,11 @@
              - real per-file retries, then one honest error screen with a
                button. Never an automatic reload. */
         var files = [
-          { src: "images.js?v=app-v4", w: 3.30 },
-          { src: "audio1.js?v=app-v4", w: 2.72 },
-          { src: "audio2.js?v=app-v4", w: 1.86 },
-          { src: "texts.js?v=app-v4", w: 0.88 },
-          { src: "app.js?v=app-v4", w: 4.53 }
+          { src: "images.js?v=app-v5", w: 3.30 },
+          { src: "audio1.js?v=app-v5", w: 2.72 },
+          { src: "audio2.js?v=app-v5", w: 1.86 },
+          { src: "texts.js?v=app-v5", w: 0.88 },
+          { src: "app.js?v=app-v5", w: 4.53 }
         ];
         var total = 0, i;
         for (i = 0; i < files.length; i++) total += files[i].w;
@@ -712,7 +712,7 @@
     });</script>
   <script>
       (function () {
-        var VER = "app-v4";
+        var VER = "app-v5";
         try {
           var prev = localStorage.getItem("al-hashemi-ver");
           var just = sessionStorage.getItem("al-hashemi-just-updated");
