@@ -1456,7 +1456,7 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
   function homeReady() {
     // Home mounted when real tile buttons exist and boot skeleton is gone
     var tiles = document.querySelectorAll("button");
-    return tiles.length > 10 && !document.querySelector(".boot-home");
+    return tiles.length > 10 && !document.querySelector(".boot-shell");
   }
   function show() {
     if (shown) return;
