@@ -179,8 +179,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="6"
-              android:versionName="1.0.5">
+              android:versionCode="7"
+              android:versionName="1.0.6">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -282,7 +282,7 @@ jobs:
                   try {
                       String ua = s.getUserAgentString();
                       if (ua != null && ua.indexOf("AlHashimiApp") < 0) {
-                          s.setUserAgentString(ua + " AlHashimiApp/1.0.5");
+                          s.setUserAgentString(ua + " AlHashimiApp/1.0.6");
                       }
                   } catch (Throwable ignored) {
                   }
@@ -727,7 +727,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 6 --version-name 1.0.5 --auto-add-overlay
+            --version-code 7 --version-name 1.0.6 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -755,5 +755,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.5 (versionCode 6, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.6 (versionCode 7, minSdk 21, targetSdk 36)"
           git push
