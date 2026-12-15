@@ -241,8 +241,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="23"
-              android:versionName="1.0.22">
+              android:versionCode="24"
+              android:versionName="1.0.23">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -476,6 +476,7 @@ jobs:
                   web.setWebChromeClient(new WebChromeClient());
                   web.setWebViewClient(new WebViewClient());
                   web.addJavascriptInterface(new SplashBridge(), "AlHashimiSplash");
+                  web.addJavascriptInterface(new UpdateBridge(), "AlHashimiUpdate");
                   web.addJavascriptInterface(new SaveBridge(), "AlHashimiSave");
 
                   FrameLayout root = new FrameLayout(this);
@@ -501,7 +502,7 @@ jobs:
                   announceUpdated();
                   handler.postDelayed(new Runnable() {
                       public void run() {
-                          checkForUpdate();
+                          checkForUpdate(false);
                       }
                   }, 2500);
               }
@@ -562,7 +563,7 @@ jobs:
               }
 
               /** A couple of seconds after launch, off the UI thread; never blocks the app. */
-              private void checkForUpdate() {
+              private void checkForUpdate(final boolean force) {
                   new Thread(new Runnable() {
                       public void run() {
                           try {
@@ -587,10 +588,19 @@ jobs:
                                       notes.append("• ").append(arr.optString(i)).append("\n");
                                   }
                               }
-                              if (remoteCode <= appVersionCode()) return;
+                              if (remoteCode <= appVersionCode()) {
+                                  if (force) {
+                                      runOnUiThread(new Runnable() {
+                                          public void run() {
+                                              toast("انت على آخر نسخة (" + appVersionName() + ")");
+                                          }
+                                      });
+                                  }
+                                  return;
+                              }
                               SharedPreferences sp = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE);
                               String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-                              if (sp.getString("shown", "").equals(today + ":" + remoteCode)) return;
+                              if (!force && sp.getString("shown", "").equals(today + ":" + remoteCode)) return;
                               sp.edit().putString("shown", today + ":" + remoteCode).apply();
                               runOnUiThread(new Runnable() {
                                   public void run() {
@@ -742,6 +752,23 @@ jobs:
                       w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                   }
               } catch (Throwable ignored) {
+              }
+          }
+
+          /** The «عن التطبيق» page: the version number and a manual check. */
+          private class UpdateBridge {
+              @JavascriptInterface
+              public String version() {
+                  return appVersionName();
+              }
+
+              @JavascriptInterface
+              public void check() {
+                  runOnUiThread(new Runnable() {
+                      public void run() {
+                          checkForUpdate(true);
+                      }
+                  });
               }
           }
 
@@ -1488,7 +1515,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 23 --version-name 1.0.22 --auto-add-overlay
+            --version-code 24 --version-name 1.0.23 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -1516,5 +1543,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.22 (versionCode 23, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.23 (versionCode 24, minSdk 21, targetSdk 36)"
           git push
