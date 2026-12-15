@@ -1405,7 +1405,7 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
         }
         if (postPng("/__save", blob, fname, function (ok) {
           busy(btn, false);
-          if (ok) note("اتحفظت في الصور — Pictures/Hashemi.");
+          if (ok) note("اتحفظت في الصور — مجلد «الهاشمي».");
           else fallback();
         })) return;
         fallback();
