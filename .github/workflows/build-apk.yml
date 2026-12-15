@@ -241,13 +241,15 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="22"
-              android:versionName="1.0.21">
+              android:versionCode="23"
+              android:versionName="1.0.22">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <!-- the in-app updater downloads and installs the APK itself -->
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
               <!-- only needed on Android 9 and older; 10+ saves through MediaStore -->
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
                   android:maxSdkVersion="28" />
@@ -346,6 +348,34 @@ jobs:
           package com.alhashimi.app;
 
           import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.app.Dialog;
+          import android.app.DownloadManager;
+          import android.content.DialogInterface;
+          import android.content.SharedPreferences;
+          import android.database.Cursor;
+          import android.os.Build;
+          import android.provider.Settings;
+          import android.view.Window;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.TextView;
+              import android.graphics.Typeface;
+              import android.view.ViewGroup;
+              import android.widget.Button;
+              import android.widget.ImageView;
+              import android.widget.ScrollView;
+
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.io.ByteArrayOutputStream;
+          import java.io.FileInputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
           import android.graphics.drawable.ColorDrawable;
           import android.os.Bundle;
           import android.os.Handler;
@@ -467,6 +497,12 @@ jobs:
                               "text/html; charset=utf-8", "UTF-8");
                   }
                   handler.postDelayed(splashTimeout, SPLASH_TIMEOUT_MS);
+                  announceUpdated();
+                  handler.postDelayed(new Runnable() {
+                      public void run() {
+                          checkForUpdate();
+                      }
+                  }, 2500);
               }
 
               private View buildSplash() {
@@ -494,6 +530,380 @@ jobs:
                   });
               }
 
+              // ================= in-app update =================
+              // The page is not involved: the check, the download and the installer all run
+              // natively, so an update never opens a browser and keeps downloading while the
+              // app is in the background.
+
+              private static final String UPDATE_JSON = "https://alhashimi-rates.github.io/hashem-elafaa-app/version.json";
+              private static final String UPDATE_APK = "https://alhashimi-rates.github.io/hashem-elafaa-app/alhashimi.apk";
+              private static final String UPDATE_PREFS = "alhashimi-update";
+              private static final String UPDATE_FILE = "alhashimi-update.apk";
+              private long downloadId = -1L;
+              private Dialog progressDialog;
+              private ProgressBar progressBar;
+              private TextView progressText;
+
+              private int appVersionCode() {
+                  try {
+                      return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                  } catch (Throwable t) {
+                      return 0;
+                  }
+              }
+
+              private String appVersionName() {
+                  try {
+                      return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                  } catch (Throwable t) {
+                      return "";
+                  }
+              }
+
+              /** A couple of seconds after launch, off the UI thread; never blocks the app. */
+              private void checkForUpdate() {
+                  new Thread(new Runnable() {
+                      public void run() {
+                          try {
+                              HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_JSON).openConnection();
+                              c.setConnectTimeout(8000);
+                              c.setReadTimeout(8000);
+                              c.setRequestProperty("Cache-Control", "no-cache");
+                              InputStream in = c.getInputStream();
+                              ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                              byte[] buf = new byte[4096];
+                              int n;
+                              while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                              in.close();
+                              c.disconnect();
+                              JSONObject j = new JSONObject(new String(bo.toByteArray(), "UTF-8"));
+                              final int remoteCode = j.optInt("versionCode", 0);
+                              final String remoteName = j.optString("versionName", "");
+                              final StringBuilder notes = new StringBuilder();
+                              JSONArray arr = j.optJSONArray("notes");
+                              if (arr != null) {
+                                  for (int i = 0; i < arr.length(); i++) {
+                                      notes.append("• ").append(arr.optString(i)).append("\n");
+                                  }
+                              }
+                              if (remoteCode <= appVersionCode()) return;
+                              SharedPreferences sp = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE);
+                              String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                              if (sp.getString("shown", "").equals(today + ":" + remoteCode)) return;
+                              sp.edit().putString("shown", today + ":" + remoteCode).apply();
+                              runOnUiThread(new Runnable() {
+                                  public void run() {
+                                      showUpdateDialog(remoteName, notes.toString(), j);
+                                  }
+                              });
+                          } catch (Throwable ignored) {
+                          }
+                      }
+                  }).start();
+              }
+
+              private void showUpdateDialog(String name, String notes, JSONObject payload) {
+              try {
+                  float d = getResources().getDisplayMetrics().density;
+                  int pad = Math.round(18 * d);
+
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                  root.setBackgroundColor(0xFFFDF2F6);
+
+                  ScrollView scroll = new ScrollView(this);
+                  LinearLayout body = new LinearLayout(this);
+                  body.setOrientation(LinearLayout.VERTICAL);
+                  body.setPadding(pad, pad, pad, pad);
+                  scroll.addView(body);
+
+                  TextView head = new TextView(this);
+                  head.setText("في تحديث جديد");
+                  head.setTextSize(22);
+                  head.setTypeface(null, Typeface.BOLD);
+                  head.setTextColor(0xFF263238);
+                  body.addView(head);
+
+                  TextView sub = new TextView(this);
+                  sub.setText("النسخة " + appVersionName() + " ← " + name);
+                  sub.setTextSize(14);
+                  sub.setTextColor(0xFF6d4c5a);
+                  LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  sp.topMargin = Math.round(4 * d);
+                  body.addView(sub, sp);
+
+                  JSONArray sections = payload.optJSONArray("sections");
+                  if (sections != null) {
+                      for (int i = 0; i < sections.length(); i++) {
+                          JSONObject s = sections.optJSONObject(i);
+                          if (s == null) continue;
+                          LinearLayout card = new LinearLayout(this);
+                          card.setOrientation(LinearLayout.VERTICAL);
+                          card.setBackgroundColor(0xFFFFFFFF);
+                          card.setPadding(pad, pad, pad, pad);
+                          LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                                  LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                          cp.topMargin = Math.round(12 * d);
+                          card.setLayoutParams(cp);
+
+                          TextView t = new TextView(this);
+                          t.setText(s.optString("title", ""));
+                          t.setTextSize(17);
+                          t.setTypeface(null, Typeface.BOLD);
+                          t.setTextColor(0xFF1d6fd1);
+                          card.addView(t);
+
+                          TextView x = new TextView(this);
+                          x.setText(s.optString("text", ""));
+                          x.setTextSize(14.5f);
+                          x.setTextColor(0xFF37474f);
+                          x.setLineSpacing(6f, 1f);
+                          LinearLayout.LayoutParams xp = new LinearLayout.LayoutParams(
+                                  LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                          xp.topMargin = Math.round(6 * d);
+                          card.addView(x, xp);
+
+                          String image = s.optString("image", "");
+                          if (image.length() > 0) {
+                              ImageView iv = new ImageView(this);
+                              iv.setAdjustViewBounds(true);
+                              iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                              iv.setBackgroundColor(0xFFF3E6EC);
+                              LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
+                                      LinearLayout.LayoutParams.MATCH_PARENT, Math.round(180 * d));
+                              ip.topMargin = Math.round(10 * d);
+                              card.addView(iv, ip);
+                              loadUpdateImage(iv, image.startsWith("http") ? image
+                                      : "https://alhashimi-rates.github.io/hashem-elafaa-app/" + image);
+                          }
+                          body.addView(card);
+                      }
+                  } else if (notes.length() > 0) {
+                      TextView x = new TextView(this);
+                      x.setText(notes);
+                      x.setTextSize(15f);
+                      x.setLineSpacing(6f, 1f);
+                      body.addView(x);
+                  }
+
+                  LinearLayout bar = new LinearLayout(this);
+                  bar.setOrientation(LinearLayout.HORIZONTAL);
+                  bar.setPadding(pad, Math.round(10 * d), pad, pad);
+                  bar.setBackgroundColor(0xFFFFFFFF);
+                  bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+                  Button go = new Button(this);
+                  go.setText("تحديث");
+                  go.setAllCaps(false);
+                  go.setTextColor(0xFFFFFFFF);
+                  go.setBackgroundColor(0xFFE91E63);
+                  Button later = new Button(this);
+                  later.setText("بعدين");
+                  later.setAllCaps(false);
+                  later.setTextColor(0xFF6d214f);
+                  later.setBackgroundColor(0xFFF3E6EC);
+
+                  LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0,
+                          LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                  bp.setMargins(Math.round(4 * d), 0, Math.round(4 * d), 0);
+                  bar.addView(go, bp);
+                  bar.addView(later, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                  root.addView(scroll, new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+                  root.addView(bar, new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                  final Dialog dlg = new Dialog(this);
+                  dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+                  dlg.setContentView(root);
+                  Window w = dlg.getWindow();
+                  if (w != null) {
+                      w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFDF2F6));
+                      w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                  }
+                  go.setOnClickListener(new View.OnClickListener() {
+                      public void onClick(View v) {
+                          dlg.dismiss();
+                          startUpdateDownload();
+                      }
+                  });
+                  later.setOnClickListener(new View.OnClickListener() {
+                      public void onClick(View v) {
+                          dlg.dismiss();
+                          getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).edit().remove("shown").apply();
+                      }
+                  });
+                  dlg.show();
+                  if (w != null) {
+                      w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                  }
+              } catch (Throwable ignored) {
+              }
+          }
+
+          /** Lazily pulls one changelog screenshot; a failure leaves a soft empty box. */
+          private void loadUpdateImage(final ImageView view, final String url) {
+              new Thread(new Runnable() {
+                  public void run() {
+                      try {
+                          HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                          c.setConnectTimeout(10000);
+                          c.setReadTimeout(15000);
+                          InputStream in = c.getInputStream();
+                          ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                          byte[] buf = new byte[8192];
+                          int n;
+                          while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                          in.close();
+                          c.disconnect();
+                          byte[] data = bo.toByteArray();
+                          final android.graphics.Bitmap bmp = android.graphics.BitmapFactory
+                                  .decodeByteArray(data, 0, data.length);
+                          if (bmp == null) return;
+                          runOnUiThread(new Runnable() {
+                              public void run() {
+                                  view.setImageBitmap(bmp);
+                              }
+                          });
+                      } catch (Throwable ignored) {
+                      }
+                  }
+              }).start();
+          }
+
+          private void startUpdateDownload() {
+                  try {
+                      DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                      if (dm == null) return;
+                      DownloadManager.Request r = new DownloadManager.Request(Uri.parse(UPDATE_APK));
+                      r.setTitle("تحديث ꧁ الهاشمي ꧂");
+                      r.setDescription("جارٍ تنزيل النسخة الجديدة");
+                      r.setMimeType("application/vnd.android.package-archive");
+                      r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                      r.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, UPDATE_FILE);
+                      downloadId = dm.enqueue(r);
+                      showProgress();
+                      handler.post(progressTick);
+                  } catch (Throwable t) {
+                      toast("تعذّر بدء التنزيل");
+                  }
+              }
+
+              private void showProgress() {
+                  try {
+                      LinearLayout box = new LinearLayout(this);
+                      box.setOrientation(LinearLayout.VERTICAL);
+                      int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+                      box.setPadding(pad, pad, pad, pad);
+                      progressText = new TextView(this);
+                      progressText.setText("جارٍ تنزيل التحديث… 0%");
+                      progressText.setTextSize(16);
+                      progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                      progressBar.setMax(100);
+                      box.addView(progressText);
+                      box.addView(progressBar);
+                      progressDialog = new Dialog(this);
+                      progressDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+                      progressDialog.setContentView(box);
+                      progressDialog.setCancelable(false);
+                      progressDialog.show();
+                  } catch (Throwable ignored) {
+                  }
+              }
+
+              private final Runnable progressTick = new Runnable() {
+                  public void run() {
+                      if (downloadId < 0) return;
+                      try {
+                          DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                          Cursor c = dm.query(new DownloadManager.Query().setFilterById(downloadId));
+                          if (c != null && c.moveToFirst()) {
+                              long done = c.getLong(c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                              long total = c.getLong(c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                              int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                              c.close();
+                              if (total > 0) {
+                                  final int pct = (int) Math.min(100, done * 100 / total);
+                                  if (progressBar != null) progressBar.setProgress(pct);
+                                  if (progressText != null) progressText.setText("جارٍ تنزيل التحديث… " + pct + "%");
+                              }
+                              if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                                  dismissProgress();
+                                  installUpdate();
+                                  return;
+                              }
+                              if (status == DownloadManager.STATUS_FAILED) {
+                                  dismissProgress();
+                                  toast("تعذّر تنزيل التحديث");
+                                  return;
+                              }
+                          }
+                      } catch (Throwable ignored) {
+                      }
+                      handler.postDelayed(this, 400);
+                  }
+              };
+
+              private void dismissProgress() {
+                  try {
+                      if (progressDialog != null) progressDialog.dismiss();
+                  } catch (Throwable ignored) {
+                  }
+                  progressDialog = null;
+                  progressBar = null;
+                  progressText = null;
+                  downloadId = -1L;
+              }
+
+              private void installUpdate() {
+                  try {
+                      File src = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), UPDATE_FILE);
+                      if (!src.exists() || src.length() < 100000) {
+                          toast("ملف التحديث مش مكتمل");
+                          return;
+                      }
+                      File dir = new File(getCacheDir(), "shared");
+                      if (!dir.exists()) dir.mkdirs();
+                      File out = new File(dir, UPDATE_FILE);
+                      FileInputStream fis = new FileInputStream(src);
+                      FileOutputStream fos = new FileOutputStream(out);
+                      byte[] buf = new byte[8192];
+                      int n;
+                      while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
+                      fis.close();
+                      fos.close();
+                      if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                          toast("اسمح للتطبيق إنه يثبّت تطبيقات، وبعدين دوس تحديث تاني");
+                          startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                  Uri.parse("package:" + getPackageName())));
+                          return;
+                      }
+                      Uri uri = Uri.parse("content://" + ShareProvider.AUTHORITY + "/" + Uri.encode(UPDATE_FILE));
+                      Intent view = new Intent(Intent.ACTION_VIEW);
+                      view.setDataAndType(uri, "application/vnd.android.package-archive");
+                      view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(view);
+                  } catch (Throwable t) {
+                      toast("تعذّر فتح المثبّت");
+                  }
+              }
+
+              /** «تم التحديث بنجاح» once, the first time a new version runs. */
+              private void announceUpdated() {
+                  try {
+                      SharedPreferences sp = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE);
+                      String seen = sp.getString("version", "");
+                      String now = appVersionName();
+                      if (seen.length() > 0 && now.length() > 0 && !seen.equals(now)) {
+                          toast("تم التحديث بنجاح إلى النسخة " + now);
+                      }
+                      if (!seen.equals(now)) sp.edit().putString("version", now).apply();
+                  } catch (Throwable ignored) {
+                  }
+              }
               /** Called from the page once the real UI is painted. */
               private class SplashBridge {
                   @JavascriptInterface
@@ -1077,7 +1487,7 @@ jobs:
           "$BT/aapt2" link -o build/base.apk -I "$AJAR" \
             --manifest AndroidManifest.xml -R build/res.zip --java build/gen \
             --min-sdk-version 21 --target-sdk-version 36 \
-            --version-code 22 --version-name 1.0.21 --auto-add-overlay
+            --version-code 23 --version-name 1.0.22 --auto-add-overlay
           mkdir -p build/classes build/dex
           javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJAR" -classpath "$AJAR" \
             -d build/classes $(find src build/gen -name '*.java')
@@ -1105,5 +1515,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.21 (versionCode 22, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.22 (versionCode 23, minSdk 21, targetSdk 36)"
           git push
