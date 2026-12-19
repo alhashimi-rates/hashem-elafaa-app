@@ -14,7 +14,7 @@
    السكرول العادي والخط الأصفر بيشتغلوا زي ما هما. */
 html,body{overscroll-behavior-y:none}.hatch-space-root[data-generated-space-root]{overscroll-behavior-y:none}[class*="overflow-y-auto"],[class*="overflow-auto"],[class*="overflow-y-scroll"]{overscroll-behavior-y:none}
 
-/* ===== Scroll performance + 3D flip support (2026-12-13) =====
+/* ===== Scroll performance + classic light page-turn support (2026-12-19) =====
    Long lists (محاضرات rows, حصن المسلم chapters, article cards):
    off-screen rows skip rendering entirely until near the viewport. */
 [data-lecture-index] {
@@ -29,7 +29,7 @@ main article {
   content-visibility: auto;
   contain-intrinsic-size: auto 190px;
 }
-/* The flipping dhikr card must render fully for the 3D turn. */
+/* The page-turning dhikr card must render fully while it slides. */
 article[data-flip="1"],
 li[data-flip="1"] {
   content-visibility: visible;
