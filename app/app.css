@@ -174,3 +174,13 @@ body:has(#install-bar) .qs-sheet{padding-bottom:calc(26px + 104px)}
 .qs-cm-bg-on{border-color:#17a2b8;box-shadow:0 0 0 3px rgba(23,162,184,.28)}
 .qs-cm-bg-none{display:flex;align-items:center;justify-content:center;font:inherit;font-size:12.5px;font-weight:800;color:#37474f;background:#eef2f4}
 .qs-cm-card-bg{text-shadow:0 2px 10px rgba(0,0,0,.6)}
+
+/* ===== Sliding-card pager (v32) ===== */
+.mkt-pager-viewport{overflow:hidden;position:relative}
+.mkt-pager-track{position:relative}
+.mkt-pager-current{width:88%;margin-inline:auto;position:relative;z-index:1}
+.mkt-pager-side{position:absolute;top:0;width:88%;max-height:100%;z-index:0;pointer-events:none}
+.mkt-pager-prev{left:calc(4% - 88%)}
+.mkt-pager-next{left:96%}
+.mkt-pager-empty{background:transparent;box-shadow:none}
+.mkt-dragging .mkt-pager-current,.mkt-dragging .mkt-pager-side{box-shadow:none!important}
