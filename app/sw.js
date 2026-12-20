@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v32';
+const VERSION = 'app-v33';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -27,6 +27,8 @@ const SHELL = [
   'manifest.webmanifest',
   'icon.svg',
   'icon-maskable.svg',
+  'icon-192.png',
+  'icon-512.png',
 ];
 const ESSENTIAL = ['index.html', 'app.js', 'app.css', 'texts.js', 'images.js', 'audio1.js', 'audio2.js'];
 // Card maker backgrounds: filled in the background after the first open, so they are
@@ -41,7 +43,7 @@ async function fillBg(cache) {
     await cache.put('__bg_filled__', new Response('1'));
   } catch (e) {}
 }
-const SMALL_SHELL = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg'];
+const SMALL_SHELL = ['./', 'index.html', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg', 'icon-192.png', 'icon-512.png'];
 
 async function precache(cache, list) {
   let complete = true;
@@ -93,21 +95,19 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(CACHE);
-      const complete = await shellComplete(cache);
-      if (complete) {
-        const keys = await caches.keys();
-        await Promise.all(
-          keys
-            .filter((key) =>
-              (key.startsWith('al-hashemi-') && key !== CACHE) ||
-              key === 'mktbty-tts-v1' || key === 'mktbty-tts-v2'
-            )
-            .map((key) => caches.delete(key))
-        );
-      }
-      // Incomplete new shell: keep old caches as fallback; the fetch
-      // handler searches them and the page self-heals online.
+      // Keep only this shell cache and the previous version's as a
+      // fallback; delete every older al-hashemi-app-vN shell cache so
+      // ~5.7MB per update stops accumulating. Download/offline caches
+      // (lectures, story voice, irab) have other names and are never
+      // touched here.
+      const cur = parseInt(VERSION.replace('app-v', ''), 10) || 0;
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.filter((key) => {
+          const m = key.match(/^al-hashemi-app-v(\d+)$/);
+          return m && parseInt(m[1], 10) < cur - 1;
+        }).map((key) => caches.delete(key))
+      );
       await self.clients.claim();
     })()
   );
@@ -145,7 +145,6 @@ self.addEventListener('fetch', (event) => {
             fetch(request, { cache: heal ? 'reload' : 'no-cache' }), 3500);
           if (response && response.ok) {
             event.waitUntil(cache.put('index.html', response.clone()).catch(() => {}));
-            event.waitUntil(fillBg(cache));
           }
           return response;
         } catch (e) {
@@ -202,5 +201,9 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'al-hashemi-rebuild-shell') {
     event.waitUntil(caches.open(CACHE).then((cache) => precache(cache)));
+  }
+  // Card-maker backgrounds load only when the card maker opens.
+  if (event.data && event.data.type === 'al-hashemi-fill-bg') {
+    event.waitUntil(caches.open(CACHE).then((cache) => fillBg(cache)));
   }
 });
