@@ -649,6 +649,109 @@ ${o.meaning}`;if(typeof navigator<"u"&&typeof navigator.share==="function"){try{
   } else init();
 })();
 
+/* ===== أقسام أذكار فاضية (2026-12-20, فرع تجريبي) =====
+   Hashem: «الغي جميع الاذكار اللي في الخانات دي الا حصن المسلم سيبها،
+   وسيب الايقونات من بره الخانات بس ادوس عليها الاقيها فاضيه».
+
+   The five tiles stay exactly as they are (icon, name, place, size) —
+   the click is caught before the reader opens and a clean empty screen
+   in the app's own colours shows instead. حصن المسلم is not touched.
+   Nothing else in the app changes. */
+(function () {
+  "use strict";
+  if (window.__mktEmptyCats) return;
+  window.__mktEmptyCats = true;
+
+  var BLOCK = {
+    "أذكار الصباح": 1,
+    "أذكار المساء": 1,
+    "أذكار الاستيقاظ": 1,
+    "أذكار النوم": 1,
+    "أذكار الصلاة": 1
+  };
+  var overlay = null;
+
+  function close() {
+    if (!overlay) return;
+    overlay.parentNode && overlay.parentNode.removeChild(overlay);
+    overlay = null;
+    document.documentElement.style.overflow = "";
+  }
+
+  function openEmpty(name) {
+    close();
+    overlay = document.createElement("div");
+    overlay.setAttribute("dir", "rtl");
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", name);
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:99990;background:#f9ccd9;display:flex;flex-direction:column;";
+
+    var bar = document.createElement("div");
+    bar.style.cssText =
+      "position:relative;display:flex;align-items:center;justify-content:center;height:56px;flex:0 0 auto;" +
+      "background:linear-gradient(90deg,#2494d5 0%,#9a5fac 50%,#ed5352 100%);" +
+      "box-shadow:0 2px 10px rgba(20,8,40,.18);";
+    var title = document.createElement("span");
+    title.textContent = name;
+    title.style.cssText = "color:#fff;font-weight:900;font-size:19px;letter-spacing:.2px;";
+    bar.appendChild(title);
+
+    var back = document.createElement("button");
+    back.type = "button";
+    back.setAttribute("aria-label", "رجوع");
+    back.style.cssText =
+      "position:absolute;right:14px;top:50%;transform:translateY(-50%);background:transparent;border:0;" +
+      "padding:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;";
+    back.innerHTML =
+      '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffd54f" stroke-width="3" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+    back.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      close();
+    });
+    bar.appendChild(back);
+    overlay.appendChild(bar);
+
+    var body = document.createElement("div");
+    body.style.cssText =
+      "flex:1;display:flex;align-items:center;justify-content:center;padding:22px;";
+    body.innerHTML =
+      '<div style="background:#fff;border-radius:22px;padding:34px 22px;text-align:center;max-width:340px;width:100%;' +
+      'box-shadow:0 10px 28px rgba(20,8,40,.16)">' +
+      '<div style="font-size:46px;line-height:1">🕊️</div>' +
+      '<div style="margin-top:14px;font-size:21px;font-weight:900;color:#263238">لا يوجد محتوى</div>' +
+      '<div style="margin-top:10px;font-size:15px;color:#607078;line-height:1.9">' +
+      "هذا القسم فاضي حاليًا.<br>تقدر تقرا أذكارك وأدعيتك من «حصن المسلم».</div>" +
+      "</div>";
+    overlay.appendChild(body);
+
+    document.body.appendChild(overlay);
+  }
+
+  document.addEventListener(
+    "click",
+    function (e) {
+      var b = e.target && e.target.closest && e.target.closest('button,a,[role="button"]');
+      if (!b) return;
+      var name = (b.getAttribute("aria-label") || "").trim();
+      if (!name) name = (b.innerText || "").trim();
+      if (!BLOCK[name]) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      openEmpty(name);
+    },
+    true
+  );
+
+  /* The hardware/back gesture closes the empty screen instead of leaving the app. */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && overlay) { e.preventDefault(); close(); }
+  });
+})();
+
 /* ===== البحث في آيات القرآن الكريم (2026-12-15) =====
    Real search via api.alquran.cloud (CORS * verified 2026-12-15).
    Quran/tafsir text displayed verbatim from API, never generated.
