@@ -1,0 +1,21 @@
+name: ren
+on:
+  push:
+    paths:
+      - '.github/workflows/ren.yml'
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename mushaf3.js to mushaf.js
+        run: |
+          git config user.name alhashimi-rates
+          git config user.email alhashimi-rates@users.noreply.github.com
+          rm -f app/mushaf.js
+          git mv app/mushaf3.js app/mushaf.js
+          git add -A
+          git commit -m "fix: app/mushaf.js correct filename (v48 mushaf data)" || true
+          git push
