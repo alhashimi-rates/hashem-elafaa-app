@@ -1,0 +1,22 @@
+name: ren3
+on:
+  push:
+    paths:
+      - '.github/workflows/ren3.yml'
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore app.js name
+        run: |
+          git config user.name alhashimi-rates
+          git config user.email alhashimi-rates@users.noreply.github.com
+          rm -f app/app.js
+          if [ -f "app/app (3).js" ]; then git mv "app/app (3).js" app/app.js; fi
+          if [ -f "app/app (2).js" ]; then git mv "app/app (2).js" app/app.js; fi
+          git add -A
+          git commit -m "fix: app/app.js (1.0.49 responsive page)" || true
+          git push
