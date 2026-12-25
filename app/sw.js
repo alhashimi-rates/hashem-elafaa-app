@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v85';
+const VERSION = 'app-v86';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -225,4 +225,4 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// 1.0.85 full player from shuffle button
+// 1.0.86 surah download progress bars
