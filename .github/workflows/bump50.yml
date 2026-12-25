@@ -1,0 +1,21 @@
+name: bump50
+on:
+  push:
+    paths:
+      - '.github/workflows/bump50.yml'
+permissions:
+  contents: write
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bump SW cache to app-v50
+        run: |
+          git config user.name alhashimi-rates
+          git config user.email alhashimi-rates@users.noreply.github.com
+          sed -i "s/app-v49/app-v50/g" app/sw.js app/index.html
+          grep -n "const VERSION" app/sw.js
+          git add -A
+          git commit -m "fix: SW cache app-v50 (refetch app.js with new mushaf page)" || true
+          git push
