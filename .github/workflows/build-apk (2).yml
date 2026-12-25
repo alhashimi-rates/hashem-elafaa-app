@@ -241,8 +241,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="35"
-              android:versionName="1.0.34">
+              android:versionCode="37"
+              android:versionName="1.0.36">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -1543,5 +1543,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.34 (versionCode 35, minSdk 21, targetSdk 36)"
-          git push
+          git commit -m "build: alhashimi.apk 1.0.36 (versionCode 37, minSdk 21, targetSdk 36)"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main || { git rebase --abort || true; sleep 3; continue; }
+            if git push; then echo "pushed"; exit 0; fi
+            sleep 3
+          done
+          echo "push failed after retries"; exit 1
