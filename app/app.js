@@ -2202,10 +2202,8 @@ function __Reading(props){
     if(!host)return;
     var lines=host.querySelectorAll("[data-qcf-line]");
     if(!lines.length)return;
-    var pw=(host.parentElement&&host.parentElement.clientWidth)||320, ph=(host.parentElement&&host.parentElement.clientHeight)||480;
-    var w=Math.min(pw, ph*0.60), h=w/0.60;
-    host.style.width=w.toFixed(1)+"px"; host.style.height=h.toFixed(1)+"px";
-    var W=w-6,H=h;
+    var rc=host.getBoundingClientRect();
+    var W=(rc.width||320)-6,H=rc.height||420;
     host.style.fontSize="100px";
     var maxw=0;
     for(var i=0;i<lines.length;i++){var w=0,ch=lines[i].children;
@@ -2234,7 +2232,7 @@ function __Reading(props){
         r("span",{style:{background:PILL,borderRadius:999,padding:"2px 10px",fontSize:11.5,fontWeight:700,color:CHR,whiteSpace:"nowrap"}},__msSurahName(p)),
         r("button",{type:"button","aria-label":"رجوع",onClick:function(){scr[1]("index");tab[1]("index")},style:{border:"none",background:"none",padding:0,cursor:"pointer",color:CHR,fontSize:14,fontFamily:"inherit"}},"\u2039")]),
       c("div",{style:{flex:1,display:"flex",alignItems:"center",justifyContent:"center",minHeight:0,overflow:"hidden"}},[
-      c("div",{"data-qcf-host":p,style:{width:"100%",aspectRatio:"0.60",display:"flex",flexDirection:"column",justifyContent:"space-between",overflow:"hidden"}},
+      c("div",{"data-qcf-host":p,style:{width:"100%",maxWidth:"calc((100dvh - 132px) * 0.60)",margin:"0 auto",aspectRatio:"0.60",display:"flex",flexDirection:"column",justifyContent:"space-between",overflow:"hidden"}},
         ls.map(function(words,i){
           return c("div",{"data-qcf-line":1,key:i,style:{display:"flex",justifyContent:"space-between",alignItems:"baseline",whiteSpace:"nowrap",direction:"rtl",fontFamily:"QCF_P"+p+",serif",color:INK}},
             words.map(function(code,j){return r("span",{key:j,style:{flex:"0 0 auto"}},code)}))}))]),
