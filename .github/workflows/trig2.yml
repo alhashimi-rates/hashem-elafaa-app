@@ -1,0 +1,16 @@
+name: trig2
+on:
+  push:
+    paths:
+      - '.github/workflows/trig2.yml'
+permissions:
+  actions: write
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger APK build
+        run: gh workflow run build-apk.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
