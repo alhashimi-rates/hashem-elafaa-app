@@ -1,0 +1,23 @@
+name: fix-names
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-names.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename app.js, clean duplicates, bump version
+        run: |
+          git config user.name alhashimi-rates
+          git config user.email alhashimi-rates@users.noreply.github.com
+          rm -f app/app.js
+          git mv "app/app (2).js" app/app.js
+          rm -f "app/index (2).html" "app/index (3).html" "app/sw (2).js" "app/sw (3).js" "app/mushaf (2).js"
+          sed -i 's/versionCode: 33/versionCode: 34/; s/versionName: "1.0.32"/versionName: "1.0.33"/' .github/workflows/build-apk.yml
+          git add -A
+          git commit -m "fix: app.js v48, remove duplicate files, versionCode 34" || true
+          git push
