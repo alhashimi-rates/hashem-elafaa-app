@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v45';
+const VERSION = 'app-v46';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -21,6 +21,7 @@ const SHELL = [
   'app.js',
   'app.css',
   'texts.js',
+  'mushaf.js',
   'images.js',
   'audio1.js',
   'audio2.js',
