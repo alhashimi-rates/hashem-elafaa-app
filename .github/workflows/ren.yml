@@ -1,21 +1,31 @@
 name: ren
 on:
-  push:
-    paths:
-      - '.github/workflows/ren.yml'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  r:
+  ren:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Rename mushaf3.js to mushaf.js
+      - name: normalize filenames
         run: |
-          git config user.name alhashimi-rates
-          git config user.email alhashimi-rates@users.noreply.github.com
-          rm -f app/mushaf.js
-          git mv app/mushaf3.js app/mushaf.js
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          shopt -s nullglob
+          for f in app/app\ \(*\).js; do if [ ! -f app/app.js ]; then git mv "$f" app/app.js; else rm -f "$f"; fi; done
+          for f in app/index\ \(*\).html; do if [ ! -f app/index.html ]; then git mv "$f" app/index.html; else rm -f "$f"; fi; done
+          for f in app/sw\ \(*\).js; do if [ ! -f app/sw.js ]; then git mv "$f" app/sw.js; else rm -f "$f"; fi; done
+          for f in version\ \(*\).json; do if [ ! -f version.json ]; then git mv "$f" version.json; else rm -f "$f"; fi; done
           git add -A
-          git commit -m "fix: app/mushaf.js correct filename (v48 mushaf data)" || true
-          git push
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "fix: restore app.js/index.html/sw.js/version.json names"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main || { git rebase --abort || true; sleep 3; continue; }
+            if git push; then echo pushed; exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - name: show
+        run: ls -l app/app.js app/index.html app/sw.js version.json
