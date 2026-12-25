@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v66';
+const VERSION = 'app-v67';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -126,7 +126,21 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // streams direct
+  if (url.origin !== self.location.origin) {
+    // QCF page fonts: cache-first in a stable cache so flips never wait
+    // on the network for a page font already seen (and work offline).
+    if (url.hostname === 'static.qurancdn.com' && url.pathname.endsWith('.woff2')) {
+      event.respondWith((async () => {
+        const fc = await caches.open('al-hashemi-qcf-fonts');
+        const hit = await fc.match(request);
+        if (hit) return hit;
+        const response = await fetch(request);
+        if (response && response.ok) event.waitUntil(fc.put(request, response.clone()).catch(() => {}));
+        return response;
+      })());
+    }
+    return; // streams direct
+  }
   const heal = url.searchParams.has('heal');
 
   event.respondWith(
