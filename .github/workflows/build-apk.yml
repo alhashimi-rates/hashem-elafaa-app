@@ -241,8 +241,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.alhashimi.app"
-              android:versionCode="36"
-              android:versionName="1.0.35">
+              android:versionCode="37"
+              android:versionName="1.0.36">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="36" />
 
@@ -1543,5 +1543,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f alhashimi.apk
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "build: alhashimi.apk 1.0.35 (versionCode 36, minSdk 21, targetSdk 36)"
+          git commit -m "build: alhashimi.apk 1.0.36 (versionCode 37, minSdk 21, targetSdk 36)"
           git push
