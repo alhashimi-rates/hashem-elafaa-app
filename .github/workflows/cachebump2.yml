@@ -1,0 +1,21 @@
+name: cachebump2
+on:
+  push:
+    paths:
+      - '.github/workflows/cachebump2.yml'
+permissions:
+  contents: write
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bump service worker cache version to app-v48c
+        run: |
+          git config user.name alhashimi-rates
+          git config user.email alhashimi-rates@users.noreply.github.com
+          sed -i "s/app-v48b/app-v48c/g; s/app-v48/app-v48c/g" app/sw.js app/index.html
+          grep -n "const VERSION" app/sw.js
+          git add -A
+          git commit -m "fix: SW cache app-v48c (force mushaf.js refetch)" || true
+          git push
