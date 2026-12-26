@@ -1578,7 +1578,7 @@ else if (tries > 1200) { clearInterval(timer); }
 وعدّل قائمة UPDATE_ITEMS (أيقونة + عنوان + سطر شرح لكل إضافة). */
 (function () {
 var UPDATE_VERSION = "app-v97";
-var UPDATE_ITEMS = [{"icon": "🏠", "bg": "#f3ead8", "title": "التطبيق يفتح على الرئيسية", "text": "صلّحنا تعليق الفتح: التطبيق دلوقتي يفتح على الواجهة الرئيسية بسرعة، ومش بيعلّق على قسم أوقات الصلاة، والسحب للتحديث لسه يرجعك لنفس مكانك"}];
+var UPDATE_ITEMS = [{"icon": "🏠", "bg": "#f3ead8", "title": "التطبيق يفتح على الرئيسية", "text": "صلّحنا تعليق الفتح: التطبيق دلوقتي يفتح على الواجهة الرئيسية بسرعة، ومش بيعلّق على قسم أوقات الصلاة، والسحب للتحديث لسه يرجعك لنفس مكانك"}, {"icon": "⚙️", "bg": "#f3ead8", "title": "خانة إعدادات أسفل المصحف فاضية", "text": "خانة إعدادات أسفل صفحة القراءة بقت فاضية زي ما طلبت، لا تفتح شيئًا حتى تقول ما يوضع فيها"}];
 var KEY = "al-hashemi-update-seen";
 try { if (localStorage.getItem(KEY) === UPDATE_VERSION) return; if (localStorage.getItem("al-hashemi-onboarding-v1") !== "1") { localStorage.setItem(KEY, UPDATE_VERSION); return; } } catch (e) {}
 var shown = false;
@@ -3572,7 +3572,7 @@ var __slots=[
 ["إعدادات",["M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z","M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"]]];
 var slotsBar=c("div",{"data-ms-slots":1,dir:"rtl",style:Object.assign({position:"absolute",bottom:8,zIndex:3,display:"flex",gap:4,background:PILL,border:"1px solid #e9b8d4",borderRadius:16,padding:4,boxSizing:"border-box"},{right:12,left:(hizb?140:88)})},
 __slots.map(function(sl,i){return r("button",{key:i,type:"button","aria-label":sl[0],
-onClick:function(e){e.stopPropagation();if(sl[0]==="نسخ السورة")__copyMenu((__msVerses(p)[0]||[__msSurahs(p)[0]])[0]);else if(sl[0]==="استماع للسورة")__listenMenu();else if(sl[0]==="ألوان")colorOpen[1](true);else if(sl[0]==="إعدادات"&&window.__openAppSettings)window.__openAppSettings()},
+onClick:function(e){e.stopPropagation();if(sl[0]==="نسخ السورة")__copyMenu((__msVerses(p)[0]||[__msSurahs(p)[0]])[0]);else if(sl[0]==="استماع للسورة")__listenMenu();else if(sl[0]==="ألوان")colorOpen[1](true);},
 onPointerDown:function(e){e.stopPropagation()},
 style:{flex:"1 1 0",minWidth:0,border:"1px solid #ecc3d8",background:"#fff7fb",borderRadius:12,padding:"4px 1px 3px",cursor:"pointer",color:PILLTX,fontFamily:"inherit",fontSize:9.5,fontWeight:800,lineHeight:1.1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:1}},
 [__slotIco(sl[1]),r("span",{style:{textAlign:"center"}},sl[0])]);}));
