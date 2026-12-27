@@ -2,45 +2,43 @@ window.__LANG_CHAR="data:image/webp;base64,UklGRu5gAABXRUJQVlA4IOJgAABwiwGdASocA
 (function(){var st=document.createElement("style");st.id="al-hashemi-icon-style";st.textContent="html[data-icon-theme] [data-tile]{background:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] [data-tile] *{color:var(--theme-on-icon)!important}html[data-icon-theme] [data-tile] button[data-play]{background:var(--theme-on-icon)!important;color:var(--theme-icon)!important}html[data-icon-theme] .bg-\\[\\#f6a9c1\\],html[data-icon-theme] .bg-\\[\\#f8bbd0\\],html[data-icon-theme] .bg-\\[\\#f48fb1\\],html[data-icon-theme] .bg-\\[\\#f8c3d2\\],html[data-icon-theme] .bg-\\[\\#f9ccd9\\]{background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#fff4e0\\],.bg-\\[\\#fdeef3\\],.bg-\\[\\#f7f9fb\\],.bg-\\[\\#fff7fa\\],.bg-\\[\\#fbdce8\\],.bg-\\[\\#e9f9ef\\],.bg-\\[\\#eceff1\\],.bg-\\[\\#fdf3f6\\],.bg-\\[\\#f7f9fc\\],.bg-\\[\\#e8f5e9\\],.bg-\\[\\#f1f1f1\\],.bg-\\[\\#ffebee\\],.bg-\\[\\#eeeeee\\]){background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#fff4e0\\],.bg-\\[\\#fdeef3\\],.bg-\\[\\#f7f9fb\\],.bg-\\[\\#fff7fa\\],.bg-\\[\\#fbdce8\\],.bg-\\[\\#e9f9ef\\],.bg-\\[\\#eceff1\\],.bg-\\[\\#fdf3f6\\],.bg-\\[\\#f7f9fc\\],.bg-\\[\\#e8f5e9\\],.bg-\\[\\#f1f1f1\\],.bg-\\[\\#ffebee\\],.bg-\\[\\#eeeeee\\]) *{color:var(--theme-on-icon)!important}html[data-icon-theme] :is([style*=\"background:#fff\"],[style*=\"background: #fff\"],[style*=\"background-color:#fff\"],[style*=\"background:#e9e6de\"],[style*=\"background:#f3ead9\"],[style*=\"background:#f1e8da\"],[style*=\"background:#eee\"],[style*=\"background:#f7f3ec\"],[style*=\"background:#fdeef3\"]){background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] :is([style*=\"background:#fff\"],[style*=\"background: #fff\"],[style*=\"background-color:#fff\"],[style*=\"background:#e9e6de\"],[style*=\"background:#f3ead9\"],[style*=\"background:#f1e8da\"],[style*=\"background:#eee\"],[style*=\"background:#f7f3ec\"],[style*=\"background:#fdeef3\"]) *{color:var(--theme-on-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\]) :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\],[style*=\"background:#fff\"],[style*=\"background: #fff\"]){background-color:var(--theme-on-icon)!important;color:var(--theme-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\]) :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\],[style*=\"background:#fff\"],[style*=\"background: #fff\"]) *{color:var(--theme-icon)!important}html[data-icon-theme] #install-bar{background:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] #install-bar :is(.install-title,.install-sub,#install-close){color:var(--theme-on-icon)!important}html[data-icon-theme] [data-mushaf-row].bg-white,html[data-icon-theme] [data-mushaf-row] .bg-white{background-color:#fff!important;color:#000!important}html[data-icon-theme] [data-mushaf-row] *{color:#000!important}";(document.head||document.documentElement).appendChild(st)})();
 (function(){
 if(window.__alBackTrap)return;window.__alBackTrap=true;
-var armed=false,suppress=false,lastPop=0,checkTimer=null,settleTimer=null;
+var current=null,setter=null,stack=[],handling=false;
+function viewKey(v){
+if(!v||!v.kind)return "";
+if(v.kind==="tile"||v.kind==="storyTile")return v.kind+":"+(v.tile&&v.tile.key||"");
+var parts=[v.kind];
+Object.keys(v).sort().forEach(function(k){
+if(k==="kind")return;
+var x=v[k];
+if(typeof x==="string"||typeof x==="number"||typeof x==="boolean")parts.push(k+"="+x);
+});
+return parts.join("|");
+}
+function noteView(view,set){
+if(!view||!view.kind)return;
+if(set)setter=set;
+if(!current){
+current=view;
+if(view.kind!=="home")stack=[{kind:"home"}];
+return;
+}
+if(viewKey(view)===viewKey(current)){current=view;return}
+if(stack.length&&viewKey(view)===viewKey(stack[stack.length-1])){
+stack.pop();current=view;return;
+}
+stack.push(current);
+if(stack.length>60)stack.shift();
+current=view;
+}
+window.__alNoteView=noteView;
 function vis(el){return !!(el&&el.isConnected&&el.getClientRects().length>0)}
 function click(el){if(vis(el)){el.click();return true}return false}
-function overlayOpen(){
-if(document.querySelector("[data-color-picker],[data-language-picker],#ms-player,#ms-reciter,#ms-listen,#ms-rec-palette"))return true;
-var ds=document.querySelectorAll('[role="dialog"]');
-for(var i=0;i<ds.length;i++)if(vis(ds[i]))return true;
-return false;
-}
 function backBtn(){
 var bs=document.querySelectorAll('button[aria-label="رجوع"]');
 for(var i=0;i<bs.length;i++)if(vis(bs[i]))return bs[i];
 return null;
 }
-function isHome(){
-if(document.getElementById("boot-cover"))return false;
-return !!document.querySelector('section[aria-label="كيف تشعر اليوم"]')&&!overlayOpen()&&!backBtn();
-}
-function arm(){
-if(armed||isHome())return;
-try{history.pushState({__alBack:1},"");armed=true}catch(e){}
-}
-function scheduleSettle(){
-if(settleTimer)clearTimeout(settleTimer);
-settleTimer=setTimeout(function(){
-settleTimer=null;
-if(!armed||!isHome())return;
-if(Date.now()-lastPop<900){scheduleSettle();return}
-armed=false;suppress=true;
-try{history.back()}catch(e){suppress=false}
-setTimeout(function(){suppress=false},400);
-},700);
-}
-function check(){if(isHome())scheduleSettle();else arm()}
-function scheduleCheck(delay){
-if(checkTimer)clearTimeout(checkTimer);
-checkTimer=setTimeout(function(){checkTimer=null;check()},delay||160);
-}
-function stepBack(){
+function closeOverlay(){
 var picker=document.querySelector("[data-color-picker]");
 if(picker)return click(picker.querySelector("[data-close-color]"))||(picker.remove(),true);
 var langPicker=document.querySelector("[data-language-picker]");
@@ -50,24 +48,83 @@ if(palette){palette.remove();return true}
 if(click(document.getElementById("ms-pl-close")))return true;
 if(click(document.getElementById("ms-rec-back")))return true;
 if(click(document.getElementById("ms-listen-close")))return true;
+var onboarding=document.querySelector("[data-ob-root]");
+if(onboarding){
+var obBack=onboarding.querySelector('button[aria-label="رجوع"],button[aria-label="إغلاق"]');
+click(obBack);
+return true;
+}
 var dialogs=document.querySelectorAll('[role="dialog"]');
-for(var i=dialogs.length-1;i>=0;i--){var d=dialogs[i];if(!vis(d))continue;
+for(var i=dialogs.length-1;i>=0;i--){
+var d=dialogs[i];if(!vis(d))continue;
 var btns=d.querySelectorAll("button");
-for(var j=0;j<btns.length;j++){var lab=btns[j].getAttribute("aria-label")||"";
-if(lab.indexOf("إغلاق")===0||lab==="رجوع"){if(click(btns[j]))return true}}}
-if(click(backBtn()))return true;
-var nav=document.querySelector('nav[aria-label="التنقل الرئيسي"]');
-if(nav&&!isHome()){var nb=nav.querySelectorAll("button");
-for(var m=0;m<nb.length;m++)if(nb[m].textContent.indexOf("المزيد")>=0)return click(nb[m])}
+for(var j=0;j<btns.length;j++){
+var lab=btns[j].getAttribute("aria-label")||"";
+if(lab.indexOf("إغلاق")===0||lab==="رجوع"){
+if(click(btns[j]))return true;
+}
+}
+}
 return false;
 }
+function domHome(){
+var mood=document.querySelector('section[aria-label="كيف تشعر اليوم"]');
+return vis(mood)&&!backBtn();
+}
+function handleBack(){
+if(handling)return true;
+handling=true;
+try{
+if(closeOverlay())return true;
+if(current&&setter){
+if(stack.length){
+var target=stack.pop();
+current=target;
+setter(target);
+return true;
+}
+if(current.kind!=="home"){
+current={kind:"home"};
+setter(current);
+return true;
+}
+return false;
+}
+if(click(backBtn()))return true;
+if(!domHome()){
+var nav=document.querySelector('nav[aria-label="التنقل الرئيسي"]');
+if(nav){
+var nb=nav.querySelectorAll("button");
+for(var m=0;m<nb.length;m++){
+if(nb[m].textContent.indexOf("المزيد")>=0)return click(nb[m]);
+}
+}
+return true;
+}
+return false;
+}finally{
+handling=false;
+}
+}
+window.__alHandleBack=handleBack;
+window.__alBackState=function(){
+return {current:current?viewKey(current):null,stack:stack.map(viewKey)};
+};
+/* Fallback for the old APK shell / installed PWA, whose back gesture is a
+   history traversal: exactly one sentinel, re-armed synchronously in the
+   popstate handler. No click timers, no settle timer, no DOM guessing. */
+var exiting=false;
+function arm(){
+try{
+if(history.state&&history.state.__alBack)return;
+history.pushState({__alBack:111},"");
+}catch(e){}
+}
+arm();
 window.addEventListener("popstate",function(){
-if(suppress){suppress=false;return}
-armed=false;lastPop=Date.now();
-if(isHome())return;
-stepBack();
-scheduleCheck(180);
+if(exiting)return;
+if(handleBack()){arm();return}
+exiting=true;
+try{history.back()}catch(e){exiting=false;arm()}
 });
-document.addEventListener("click",function(){scheduleCheck(160)},true);
-scheduleCheck(300);
 })();
