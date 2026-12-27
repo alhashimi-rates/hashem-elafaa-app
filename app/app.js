@@ -1583,7 +1583,7 @@ else if (tries > 1200) { clearInterval(timer); }
 
 (function () {
 var UPDATE_VERSION = "app-v107";
-var UPDATE_ITEMS = [{"icon": "🌐", "bg": "#e3f2fd", "title": "أعلام اللغات", "text": "علم دولة كل لغة جنبها في قائمة اختر لغة التطبيق"}, {"icon": "🤲", "bg": "#f3ead8", "title": "شخصية الترحيب", "text": "شخصية كرتونية متفاعلة ماسكة لافتة الترحيب في شاشة اللغة، والدوس عليها يعيد الترحيب"}, {"icon": "🌍", "bg": "#e8f5e9", "title": "ترجمة فورية", "text": "لما تختار لغة، أي خانة تدخلها تلقاها مترجمة جاهزة من أول لحظة من غير انتظار، حتى كلام الترحيب في عن التطبيق، وكل قابل للترجمة يترجم إلا المصحف"}, {"icon": "🖌️", "bg": "#fce4ec", "title": "تلوين الايقونه للكل", "text": "تلوين الايقونه بقى على جميع الخانات في كل الشاشات، لا بعضها"}];
+var UPDATE_ITEMS = [{"icon": "🌐", "bg": "#e3f2fd", "title": "أعلام اللغات", "text": "علم دولة كل لغة جنبها في قائمة اختر لغة التطبيق"}, {"icon": "🤲", "bg": "#f3ead8", "title": "شخصية الترحيب", "text": "شخصية كرتونية متفاعلة ماسكة لافتة الترحيب في شاشة اللغة، والدوس عليها يعيد الترحيب"}, {"icon": "🌍", "bg": "#e8f5e9", "title": "ترجمة فورية", "text": "لما تختار لغة، أي خانة تدخلها تلقاها مترجمة جاهزة من أول لحظة من غير انتظار، حتى كلام الترحيب في عن التطبيق، وكل قابل للترجمة يترجم إلا المصحف"}, {"icon": "🖌️", "bg": "#fce4ec", "title": "تلوين الايقونه للكل", "text": "تلوين الايقونه بقى على جميع الخانات في كل الشاشات، لا بعضها"}, {"icon": "↩️", "bg": "#fff3e0", "title": "سحب الرجوع", "text": "سحبة واحدة ترجعك خطوة واحدة للشاشة اللي قبلها، من غير تعليق ولا تداخل، ولا يخرج من التطبيق إلا من الرئيسية"}];
 var KEY = "al-hashemi-update-seen";
 try { if (localStorage.getItem(KEY) === UPDATE_VERSION) return; if (localStorage.getItem("al-hashemi-onboarding-v1") !== "1") { localStorage.setItem(KEY, UPDATE_VERSION); return; } } catch (e) {}
 var shown = false;
@@ -5387,11 +5387,12 @@ ov.querySelector("#ms-live-back").addEventListener("click",function(){ov.remove(
 
 (function(){
 if(window.__alBackTrap)return;window.__alBackTrap=true;
-var armed=false;
+var armed=false,suppress=false,lockUntil=0,checkTimer=null;
+try{document.documentElement.style.overscrollBehavior="none";if(document.body)document.body.style.overscrollBehavior="none"}catch(e){}
 function vis(el){return !!(el&&el.isConnected&&el.getClientRects().length>0)}
 function click(el){if(vis(el)){el.click();return true}return false}
 function overlayOpen(){
-if(document.querySelector("[data-color-picker],#ms-player,#ms-reciter,#ms-listen,#ms-rec-palette"))return true;
+if(document.querySelector("[data-color-picker],[data-language-picker],#ms-player,#ms-reciter,#ms-listen,#ms-rec-palette"))return true;
 var ds=document.querySelectorAll('[role="dialog"]');
 for(var i=0;i<ds.length;i++)if(vis(ds[i]))return true;
 return false;
@@ -5405,12 +5406,25 @@ function isHome(){
 return !!document.querySelector('section[aria-label="كيف تشعر اليوم"]')&&!overlayOpen()&&!backBtn();
 }
 function arm(){
-if(armed)return;
+if(armed||isHome())return;
 try{history.pushState({__alBack:1},"");armed=true}catch(e){}
+}
+function disarm(){
+if(!armed||!isHome())return;
+armed=false;suppress=true;
+try{history.back()}catch(e){suppress=false}
+setTimeout(function(){suppress=false},300);
+}
+function check(){if(isHome())disarm();else arm()}
+function scheduleCheck(){
+if(checkTimer)return;
+checkTimer=setTimeout(function(){checkTimer=null;check()},0);
 }
 function stepBack(){
 var picker=document.querySelector("[data-color-picker]");
 if(picker)return click(picker.querySelector("[data-close-color]"))||(picker.remove(),true);
+var langPicker=document.querySelector("[data-language-picker]");
+if(langPicker)return click(langPicker.querySelector("[data-close-lang]"))||(langPicker.remove(),true);
 var palette=document.getElementById("ms-rec-palette");
 if(palette){palette.remove();return true}
 if(click(document.getElementById("ms-pl-close")))return true;
@@ -5427,12 +5441,21 @@ if(nav&&!isHome()){var nb=nav.querySelectorAll("button");
 for(var m=0;m<nb.length;m++)if(nb[m].textContent.indexOf("المزيد")>=0)return click(nb[m])}
 return false;
 }
-document.addEventListener("click",function(){
-setTimeout(function(){if(!isHome())arm()},400);
-},true);
 window.addEventListener("popstate",function(){
+if(suppress){suppress=false;return}
 armed=false;
-if(stepBack())setTimeout(function(){if(!isHome())arm()},400);
+var now=Date.now();
+if(now<lockUntil){arm();return}
+lockUntil=now+700;
+stepBack();
+arm();
+scheduleCheck();
+setTimeout(check,350);
 });
-setTimeout(function(){if(!isHome())arm()},1200);
+document.addEventListener("click",scheduleCheck,true);
+if(window.MutationObserver&&document.body){
+new MutationObserver(scheduleCheck).observe(document.body,{childList:true,subtree:true});
+}
+scheduleCheck();
+setTimeout(check,600);
 })();
