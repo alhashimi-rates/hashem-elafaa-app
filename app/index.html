@@ -16,6 +16,35 @@
     <title>꧁ الهاشمي ꧂ | Al Hashemi</title>
     <script>
       (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem("al-hashemi-settings-v1") || "{}");
+          function lum(hex) { var n = parseInt(String(hex).slice(1), 16); if (isNaN(n)) return 0; return (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255; }
+          var root = document.documentElement;
+          if (s.themeColor) {
+            root.setAttribute("data-app-theme", s.themeColor);
+            root.style.setProperty("--theme-bg", s.themeColor);
+            root.style.setProperty("--theme-on-bg", lum(s.themeColor) > 0.6 ? "#1c1c1c" : "#ffffff");
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", s.themeColor);
+          }
+          if (s.iconColor) {
+            root.setAttribute("data-icon-theme", s.iconColor);
+            root.style.setProperty("--theme-icon", s.iconColor);
+            root.style.setProperty("--theme-on-icon", lum(s.iconColor) > 0.6 ? "#1c1c1c" : "#ffffff");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html[data-app-theme] body { background: var(--theme-bg) !important; color: var(--theme-on-bg); }
+      html[data-app-theme] #boot-cover { background: var(--theme-bg) !important; }
+      html[data-app-theme] nav { background: var(--theme-bg) !important; }
+      html[data-app-theme] nav * { color: var(--theme-on-bg) !important; }
+      html[data-app-theme] .bg-\[\#f6a9c1\], html[data-app-theme] .bg-\[\#f8bbd0\], html[data-app-theme] .bg-\[\#f8c3d2\], html[data-app-theme] .bg-\[\var(--theme-bg,#f9ccd9)\], html[data-app-theme] .bg-\[\#fdeef3\] { background-color: var(--theme-bg) !important; color: var(--theme-on-bg) !important; }
+      html[data-icon-theme] .boot-tile { background: var(--theme-icon) !important; color: var(--theme-on-icon) !important; }
+    </style>
+    <script>
+      (function () {
         var standalone =
           (window.matchMedia &&
             (window.matchMedia("(display-mode: standalone)").matches ||
@@ -54,12 +83,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v105" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v105" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v105" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v105" />
-    <link rel="preload" as="script" href="texts.js?v=app-v105" />
-    <link rel="preload" as="script" href="app.js?v=app-v105" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v106" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v106" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v106" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v106" />
+    <link rel="preload" as="script" href="texts.js?v=app-v106" />
+    <link rel="preload" as="script" href="app.js?v=app-v106" />
     <script>
       window.__deferredInstallPrompt = null;
       window.addEventListener("beforeinstallprompt", function (event) {
@@ -117,7 +146,7 @@
       /* No white canvas before the app paints: the page background is the app's own
          pink from the first parsed byte. (body keeps its own colour from app.css.) */
       html {
-        background: #f9ccd9;
+        background: var(--theme-bg,#f9ccd9);
       }
       /* No fade anywhere on the boot shell: the first paint is already the final
          layout at full opacity, so nothing can look half-transparent at open. */
@@ -131,12 +160,12 @@
         animation: none !important;
         transition: none !important;
       }
-      .boot-shell { min-height: 100dvh; background: #f9ccd9; font-family: Tajawal, system-ui, sans-serif; color: #263238; }
+      .boot-shell { min-height: 100dvh; background: var(--theme-bg,#f9ccd9); font-family: Tajawal, system-ui, sans-serif; color: #263238; }
       .boot-head { background: linear-gradient(90deg, #2196d6, #e91e63); color: #fff; padding: 18px 16px 14px; text-align: center; padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
       .boot-head .t { font-size: 26px; font-weight: 800; }
       .boot-head .s { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; opacity: .9; }
       .boot-main { max-width: 42rem; margin: 0 auto; padding: 16px 12px 110px; }
-      .boot-q { height: 162px; margin-top: 16px; border-radius: 1.6rem; background: #f6a9c1; opacity: .55; }
+      .boot-q { height: 162px; margin-top: 16px; border-radius: 1.6rem; background: var(--theme-bg,#f6a9c1); opacity: .55; }
       .boot-card { background: #fff; border-radius: 1.6rem; padding: 14px 16px; text-align: center; font-weight: 800; font-size: 18px; box-shadow: 0 2px 8px rgba(120,50,70,.15); }
       .boot-faces { display: flex; gap: 8px; margin-top: 12px; }
       .boot-faces span { flex: 1; background: #f8bbd0; border-radius: 1rem; padding: 8px 0; font-size: 28px; line-height: 1; }
@@ -229,7 +258,7 @@
       #install-progress-track {
         height: 12px;
         border-radius: 999px;
-        background: #f9ccd9;
+        background: var(--theme-bg,#f9ccd9);
         overflow: hidden;
       }
       #install-progress-fill {
@@ -308,7 +337,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f9ccd9;
+        background: var(--theme-bg,#f9ccd9);
         font-family: Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif;
         padding: 24px;
         box-sizing: border-box;
@@ -476,7 +505,7 @@
             DOM, so that incomplete pass is never on screen. */
       (function () {
         if (window.__AL_HASHIMI_INSTALL_ONLY) return;
-        var KEY = "al-hashemi-shell-app-v105";
+        var KEY = "al-hashemi-shell-app-v106";
         var DAILY = {"questions": [{"question": "ما اسم المنطقة حول الكعبة التي يطوف فيها الناس؟", "options": ["المصلى", "المطاف", "المسعى"], "correctIndex": 1}, {"question": "كم عدد سور القرآن الكريم؟", "options": ["١١٠ سور", "١١٤ سورة", "١١٦ سورة"], "correctIndex": 1}, {"question": "ما هي أطول سورة في القرآن الكريم؟", "options": ["سورة آل عمران", "سورة النساء", "سورة البقرة"], "correctIndex": 2}, {"question": "كم عدد أركان الإسلام؟", "options": ["أربعة", "خمسة", "ستة"], "correctIndex": 1}, {"question": "في أي شهرٍ هجري يصوم المسلمون؟", "options": ["شهر رمضان", "شهر شعبان", "شهر شوال"], "correctIndex": 0}, {"question": "من هو أول الأنبياء عليهم السلام؟", "options": ["نوح عليه السلام", "إبراهيم عليه السلام", "آدم عليه السلام"], "correctIndex": 2}, {"question": "كم عدد أجزاء القرآن الكريم؟", "options": ["عشرون جزءًا", "ثلاثون جزءًا", "أربعون جزءًا"], "correctIndex": 1}, {"question": "ما اسم الغار الذي كان يتعبد فيه النبي ﷺ؟", "options": ["غار ثور", "غار حراء", "غار الكهف"], "correctIndex": 1}, {"question": "كم لبث أهل الكهف نائمين؟", "options": ["مئة عام", "ثلاثمئة وتسع سنين", "سبعين عامًا"], "correctIndex": 1}, {"question": "من هو الصحابي الملقب بأمين الأمة؟", "options": ["أبو عبيدة بن الجراح", "خالد بن الوليد", "سعد بن أبي وقاص"], "correctIndex": 0}, {"question": "ما هي السورة التي لا تبدأ بالبسملة؟", "options": ["سورة الأنفال", "سورة يوسف", "سورة التوبة"], "correctIndex": 2}, {"question": "كم عدد أبواب الجنة؟", "options": ["سبعة أبواب", "ثمانية أبواب", "عشرة أبواب"], "correctIndex": 1}, {"question": "أين نزل الوحي الأول على النبي محمد ﷺ؟", "options": ["في المدينة المنورة", "في غار حراء بمكة", "في الطائف"], "correctIndex": 1}, {"question": "من هو النبي الملقب بكليم الله؟", "options": ["موسى عليه السلام", "عيسى عليه السلام", "إسحاق عليه السلام"], "correctIndex": 0}], "wisdoms": ["الحكمة هي أن تدرك قيمة الوقت وتستثمره فيما ينفعك وينفع الناس.", "من جدّ وجد، ومن زرع حصد، ومن سار على الدرب وصل.", "العلم في الصِّغَر كالنقش على الحجر.", "خيرُ الكلام ما قلّ ودلّ.", "من صبر على البلاء أُعطي من الأجر ما لا يُحصى.", "الكلمة الطيبة تفتح القلوب المغلقة.", "لا تؤجّل عمل اليوم إلى الغد.", "من راقب قلبه صلح عمله، ومن صلح عمله سعدت حياته.", "الصدق منجاة، والكذب مهلكة.", "من تواضع لله رفعه.", "اطلبوا العلم من المهد إلى اللحد.", "أحب الأعمال إلى الله أدومها وإن قلّ.", "من حفر حفرة لأخيه وقع فيها.", "الوقت كالسيف، إن لم تقطعه قطعك."]};
         var BASE = Date.UTC(2026, 11, 9);
         function todayString() {
@@ -520,7 +549,7 @@
         if (host && rootEl && rootEl.parentNode) {
           layer = document.createElement("div");
           layer.id = "boot-cover";
-          layer.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#f9ccd9;overflow:hidden";
+          layer.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:var(--theme-bg,#f9ccd9);overflow:hidden";
           rootEl.parentNode.insertBefore(layer, rootEl.nextSibling);
           layer.appendChild(host);
         }
@@ -561,7 +590,7 @@
     <script>
       (function () {
         if (window.__AL_HASHIMI_INSTALL_ONLY) return;
-        var files = ["images.js?v=app-v105", "audio1.js?v=app-v105", "audio2.js?v=app-v105", "texts.js?v=app-v105", "app.js?v=app-v105"];
+        var files = ["images.js?v=app-v106", "audio1.js?v=app-v106", "audio2.js?v=app-v106", "texts.js?v=app-v106", "app.js?v=app-v106"];
         // Self-healing boot (2026-12-13): mixed-version cache after rapid
         // publishes showed the error page while ONLINE. On any shell
         // script failure while online: clear shell caches, ask the SW to
@@ -571,7 +600,7 @@
           var root = document.querySelector("[data-generated-space-root]");
           if (root) {
             root.innerHTML =
-              '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
+              '<div style="min-height:100dvh;background:var(--theme-bg,#f9ccd9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
               '<div class="boot-spinner"></div>' +
               '<div style="font-size:19px;font-weight:800">جارٍ إصلاح التطبيق وتحديثه…</div></div>';
           }
@@ -602,7 +631,7 @@
           if (root && !window.__bootFailed) {
             window.__bootFailed = true;
             root.innerHTML =
-              '<div style="min-height:100dvh;background:#f9ccd9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
+              '<div style="min-height:100dvh;background:var(--theme-bg,#f9ccd9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Tajawal,system-ui,sans-serif;color:#263238;text-align:center;padding:20px">' +
               '<div style="font-size:20px;font-weight:800">البرنامج ما قدرش يكمّل فتحه</div>' +
               '<div style="font-size:16px">افتحه مرة واحدة وانت أونلاين، وبعدها هيفتح من غير نت على طول</div>' +
               '<button onclick="window.__bootHeal()" style="border:0;border-radius:999px;padding:12px 26px;background:linear-gradient(90deg,#2196d6,#e91e63);color:#fff;font-family:inherit;font-size:17px;font-weight:800">حاول تاني</button></div>';
