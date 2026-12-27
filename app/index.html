@@ -44,7 +44,6 @@
       html[data-icon-theme] .boot-tile { background: var(--theme-icon) !important; color: var(--theme-on-icon) !important; }
       html, body { overscroll-behavior: none; }
       html[data-scrolling] :is(.shadow, .shadow-sm, .shadow-md, .shadow-lg) { box-shadow: none !important; }
-      html[data-scrolling] * { animation-play-state: paused !important; transition: none !important; }
     </style>
     <script>
       (function () {
@@ -86,12 +85,12 @@
          then applies itself the moment it arrives. The app script is
          discovered in the head too, so it downloads in parallel instead
          of waiting for the end of the page. -->
-    <link id="app-css" rel="stylesheet" href="app.css?v=app-v109" fetchpriority="high" />
-    <link rel="preload" as="script" href="images.js?v=app-v109" />
-    <link rel="preload" as="script" href="audio1.js?v=app-v109" />
-    <link rel="preload" as="script" href="audio2.js?v=app-v109" />
-    <link rel="preload" as="script" href="texts.js?v=app-v109" />
-    <link rel="preload" as="script" href="app.js?v=app-v109" />
+    <link id="app-css" rel="stylesheet" href="app.css?v=app-v110" fetchpriority="high" />
+    <link rel="preload" as="script" href="images.js?v=app-v110" />
+    <link rel="preload" as="script" href="audio1.js?v=app-v110" />
+    <link rel="preload" as="script" href="audio2.js?v=app-v110" />
+    <link rel="preload" as="script" href="texts.js?v=app-v110" />
+    <link rel="preload" as="script" href="app.js?v=app-v110" />
     <script>
       window.__deferredInstallPrompt = null;
       window.addEventListener("beforeinstallprompt", function (event) {
@@ -519,7 +518,7 @@
             DOM, so that incomplete pass is never on screen. */
       (function () {
         if (window.__AL_HASHIMI_INSTALL_ONLY) return;
-        var KEY = "al-hashemi-shell-app-v109";
+        var KEY = "al-hashemi-shell-app-v110";
         var DAILY = {"questions": [{"question": "ما اسم المنطقة حول الكعبة التي يطوف فيها الناس؟", "options": ["المصلى", "المطاف", "المسعى"], "correctIndex": 1}, {"question": "كم عدد سور القرآن الكريم؟", "options": ["١١٠ سور", "١١٤ سورة", "١١٦ سورة"], "correctIndex": 1}, {"question": "ما هي أطول سورة في القرآن الكريم؟", "options": ["سورة آل عمران", "سورة النساء", "سورة البقرة"], "correctIndex": 2}, {"question": "كم عدد أركان الإسلام؟", "options": ["أربعة", "خمسة", "ستة"], "correctIndex": 1}, {"question": "في أي شهرٍ هجري يصوم المسلمون؟", "options": ["شهر رمضان", "شهر شعبان", "شهر شوال"], "correctIndex": 0}, {"question": "من هو أول الأنبياء عليهم السلام؟", "options": ["نوح عليه السلام", "إبراهيم عليه السلام", "آدم عليه السلام"], "correctIndex": 2}, {"question": "كم عدد أجزاء القرآن الكريم؟", "options": ["عشرون جزءًا", "ثلاثون جزءًا", "أربعون جزءًا"], "correctIndex": 1}, {"question": "ما اسم الغار الذي كان يتعبد فيه النبي ﷺ؟", "options": ["غار ثور", "غار حراء", "غار الكهف"], "correctIndex": 1}, {"question": "كم لبث أهل الكهف نائمين؟", "options": ["مئة عام", "ثلاثمئة وتسع سنين", "سبعين عامًا"], "correctIndex": 1}, {"question": "من هو الصحابي الملقب بأمين الأمة؟", "options": ["أبو عبيدة بن الجراح", "خالد بن الوليد", "سعد بن أبي وقاص"], "correctIndex": 0}, {"question": "ما هي السورة التي لا تبدأ بالبسملة؟", "options": ["سورة الأنفال", "سورة يوسف", "سورة التوبة"], "correctIndex": 2}, {"question": "كم عدد أبواب الجنة؟", "options": ["سبعة أبواب", "ثمانية أبواب", "عشرة أبواب"], "correctIndex": 1}, {"question": "أين نزل الوحي الأول على النبي محمد ﷺ؟", "options": ["في المدينة المنورة", "في غار حراء بمكة", "في الطائف"], "correctIndex": 1}, {"question": "من هو النبي الملقب بكليم الله؟", "options": ["موسى عليه السلام", "عيسى عليه السلام", "إسحاق عليه السلام"], "correctIndex": 0}], "wisdoms": ["الحكمة هي أن تدرك قيمة الوقت وتستثمره فيما ينفعك وينفع الناس.", "من جدّ وجد، ومن زرع حصد، ومن سار على الدرب وصل.", "العلم في الصِّغَر كالنقش على الحجر.", "خيرُ الكلام ما قلّ ودلّ.", "من صبر على البلاء أُعطي من الأجر ما لا يُحصى.", "الكلمة الطيبة تفتح القلوب المغلقة.", "لا تؤجّل عمل اليوم إلى الغد.", "من راقب قلبه صلح عمله، ومن صلح عمله سعدت حياته.", "الصدق منجاة، والكذب مهلكة.", "من تواضع لله رفعه.", "اطلبوا العلم من المهد إلى اللحد.", "أحب الأعمال إلى الله أدومها وإن قلّ.", "من حفر حفرة لأخيه وقع فيها.", "الوقت كالسيف، إن لم تقطعه قطعك."]};
         var BASE = Date.UTC(2026, 11, 9);
         function todayString() {
@@ -554,7 +553,7 @@
         var saved = null;
         try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
         if (host) {
-          if (saved && saved.date === ds && saved.html && saved.html.length > 2000) host.innerHTML = saved.html;
+          if (saved && saved.date === ds && saved.html && saved.html.length > 2000 && saved.html.indexOf("كيف تشعر اليوم") >= 0 && saved.html.indexOf("سؤال اليوم") >= 0) host.innerHTML = saved.html;
           else patchDaily(ds);
         }
 
@@ -577,8 +576,8 @@
         function appHomeComplete() {
           var r = document.querySelector("[data-generated-space-root]");
           if (!r) return false;
-          if (r.querySelector('section[aria-label="سؤال اليوم"]')) return true;
-          return /البرنامج ما قدرش|تعذّر/.test(r.textContent || "");
+          if (r.querySelector(".boot-shell")) return false;
+          return !!r.querySelector("header, main");
         }
 
         var waited = 0;
@@ -593,7 +592,7 @@
               setTimeout(function () {
                 try {
                   var r = document.querySelector("[data-generated-space-root]");
-                  if (r && r.children.length) localStorage.setItem(KEY, JSON.stringify({ date: ds, html: r.innerHTML }));
+                  if (r && r.querySelector('section[aria-label="كيف تشعر اليوم"]') && r.querySelector('section[aria-label="سؤال اليوم"]') && !r.querySelector('[role="dialog"]')) localStorage.setItem(KEY, JSON.stringify({ date: ds, html: r.innerHTML }));
                 } catch (e) {}
               }, 1500);
             });
@@ -604,7 +603,7 @@
     <script>
       (function () {
         if (window.__AL_HASHIMI_INSTALL_ONLY) return;
-        var files = ["images.js?v=app-v109", "audio1.js?v=app-v109", "audio2.js?v=app-v109", "texts.js?v=app-v109", "lang-char.js?v=app-v109", "lang-countries.js?v=app-v109", "app.js?v=app-v109"];
+        var files = ["images.js?v=app-v110", "audio1.js?v=app-v110", "audio2.js?v=app-v110", "texts.js?v=app-v110", "lang-char.js?v=app-v110", "lang-countries.js?v=app-v110", "app.js?v=app-v110"];
         // Self-healing boot (2026-12-13): mixed-version cache after rapid
         // publishes showed the error page while ONLINE. On any shell
         // script failure while online: clear shell caches, ask the SW to
