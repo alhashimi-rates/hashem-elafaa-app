@@ -1583,7 +1583,7 @@ else if (tries > 1200) { clearInterval(timer); }
 
 (function () {
 var UPDATE_VERSION = "app-v107";
-var UPDATE_ITEMS = [{"icon": "🌐", "bg": "#e3f2fd", "title": "أعلام اللغات", "text": "علم دولة كل لغة جنبها في قائمة اختر لغة التطبيق"}, {"icon": "🤲", "bg": "#f3ead8", "title": "شخصية الترحيب", "text": "شخصية كرتونية متفاعلة ماسكة لافتة الترحيب في شاشة اللغة، والدوس عليها يعيد الترحيب"}, {"icon": "🌍", "bg": "#e8f5e9", "title": "ترجمة فورية", "text": "لما تختار لغة، أي خانة تدخلها تلقاها مترجمة جاهزة من أول لحظة من غير انتظار، حتى كلام الترحيب في عن التطبيق، وكل قابل للترجمة يترجم إلا المصحف"}, {"icon": "🖌️", "bg": "#fce4ec", "title": "تلوين الايقونه للكل", "text": "تلوين الايقونه بقى على جميع الخانات في كل الشاشات، لا بعضها"}, {"icon": "↩️", "bg": "#fff3e0", "title": "سحب الرجوع", "text": "سحبة واحدة ترجعك خطوة واحدة للشاشة اللي قبلها، من غير تعليق ولا تداخل، ولا يخرج من التطبيق إلا من الرئيسية"}];
+var UPDATE_ITEMS = [{"icon": "🌐", "bg": "#e3f2fd", "title": "أعلام اللغات", "text": "علم دولة كل لغة جنبها في قائمة اللغة"}, {"icon": "🤲", "bg": "#f3ead8", "title": "شخصية الترحيب", "text": "شخصية متفاعلة ماسكة لافتة الترحيب، والدوس يعيد الترحيب"}, {"icon": "🌍", "bg": "#e8f5e9", "title": "ترجمة فورية", "text": "أي خانة مترجمة جاهزة فورًا، حتى الترحيب، إلا المصحف"}, {"icon": "🖌️", "title": "تلوين الايقونه", "text": "تلوين الايقونه على جميع الخانات"}, {"icon": "↩️", "title": "سحب الرجوع", "text": "سحبة واحدة خطوة واحدة، والخروج من الرئيسية فقط"}, {"icon": "⚡", "title": "سرعة", "text": "تقليب سلس، وأي خانة تفتح بسرعة"}];
 var KEY = "al-hashemi-update-seen";
 try { if (localStorage.getItem(KEY) === UPDATE_VERSION) return; if (localStorage.getItem("al-hashemi-onboarding-v1") !== "1") { localStorage.setItem(KEY, UPDATE_VERSION); return; } } catch (e) {}
 var shown = false;
@@ -4479,8 +4479,11 @@ if(inflight>=300){setTimeout(function(){applyNode(n)},200);return}
 inflight++;
 translateText(core).then(function(t){inflight--;put(t)});
 }
-function applyAttrs(){
-document.querySelectorAll("[placeholder],[title],[aria-label],[alt]").forEach(function(el){
+function applyAttrs(root){
+var scope=root&&root.querySelectorAll?root:document;
+var attrEls=[].slice.call(scope.querySelectorAll("[placeholder],[title],[aria-label],[alt]"));
+if(root&&root.matches&&root.matches("[placeholder],[title],[aria-label],[alt]"))attrEls.unshift(root);
+attrEls.forEach(function(el){
 if(skipEl(el))return;
 ["placeholder","title","aria-label","alt"].forEach(function(a){
 var v=el.getAttribute(a);if(!v)return;
@@ -4499,17 +4502,18 @@ else translateText(core).then(put);
 });
 });
 }
-function translateAll(){
+function translateAll(root){
 if(lang==="ar"||!document.body)return;
-var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+var scope=root&&root.nodeType===1?root:document.body;
+var walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
 if(skipEl(n.parentElement))return NodeFilter.FILTER_REJECT;
 var raw=orig.get(n);if(raw===undefined)raw=n.nodeValue;
 return eligible(raw)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
 }});
 var nodes=[],n;while(n=walker.nextNode())nodes.push(n);
 nodes.forEach(applyNode);
-applyAttrs();
-if(document.title){
+applyAttrs(scope);
+if(scope===document.body&&document.title){
 if(!window.__origTitle)window.__origTitle=document.title;
 var t=window.__origTitle.trim(),titleLang=lang;
 if(eligible(t)){if(cache[t])document.title=cache[t];else translateText(t).then(function(x){if(x&&lang===titleLang)document.title=x})}
@@ -4537,7 +4541,7 @@ loadCache();
 translateAll();
 setTimeout(prefetchUI,600);
 if(!obs&&window.MutationObserver){
-obs=new MutationObserver(function(recs){if(applying)return;var added=false;for(var i=0;i<recs.length;i++)if(recs[i].addedNodes.length){added=true;break}if(added)translateAll();else schedule()});
+obs=new MutationObserver(function(recs){if(applying)return;var added=[];for(var i=0;i<recs.length;i++)for(var j=0;j<recs[i].addedNodes.length;j++){var nd=recs[i].addedNodes[j];if(nd.nodeType===1)added.push(nd);else if(nd.nodeType===3&&nd.parentElement&&!skipEl(nd.parentElement))applyNode(nd)}if(added.length)added.forEach(function(el){translateAll(el)});else schedule()});
 obs.observe(document.body,{childList:true,subtree:true,characterData:true});
 }
 }
@@ -4600,8 +4604,8 @@ return '<button type="button" data-pick-lang="'+L[0]+'" style="width:100%;displa
 overlay.innerHTML='<div role="dialog" aria-modal="true" aria-label="اختر لغة التطبيق" style="position:relative;background:#f4f1ea;border-radius:24px;max-width:480px;width:100%;max-height:88dvh;display:flex;flex-direction:column;padding:22px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.35);box-sizing:border-box">'+
 '<button type="button" data-close-lang aria-label="إغلاق" style="position:absolute;top:10px;left:12px;border:0;background:#e9dcc8;color:#8a5a00;width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:900;cursor:pointer">×</button>'+
 '<div style="display:flex;align-items:center;gap:10px;margin:16px 0 16px">'+
-'<button type="button" data-lang-char aria-label="شخصية الترحيب" title="اضغط للترحيب" style="width:104px;height:110px;border-radius:50%;border:3px solid #c9a227;flex:0 0 auto;cursor:pointer;padding:0;background-color:#3a2410;background-image:url('+(window.__LANG_CHAR||"")+');background-size:300% 200%;background-position:0% 0%;box-shadow:0 6px 18px rgba(138,90,0,.30)"></button>'+
-'<button type="button" data-lang-sign title="اضغط للترحيب" style="flex:1;min-width:0;background:#fff8ec;border:2.5px solid #96600a;border-radius:16px;box-shadow:0 4px 12px rgba(120,85,20,.20);font-family:inherit;font-size:16.5px;font-weight:900;color:#5d3d05;line-height:1.75;padding:10px 12px;cursor:pointer;text-align:center;white-space:pre-wrap">مرحبٱ بكم في تطبيق ﾟ: ✧･ الهاشمي :･ﾟ✧ هنا موجود كل الغات اختر الغه الام  شكراً لكو نورتونا ❤️‍🔥🌹</button></div>'+
+'<button type="button" data-lang-char aria-label="شخصية الترحيب" style="width:104px;height:110px;border-radius:50%;border:3px solid #c9a227;flex:0 0 auto;cursor:pointer;padding:0;background-color:#3a2410;background-image:url('+(window.__LANG_CHAR||"")+');background-size:300% 200%;background-position:0% 0%;box-shadow:0 6px 18px rgba(138,90,0,.30)"></button>'+
+'<button type="button" data-lang-sign style="flex:1;min-width:0;background:#fff8ec;border:2.5px solid #96600a;border-radius:16px;box-shadow:0 4px 12px rgba(120,85,20,.20);font-family:inherit;font-size:16.5px;font-weight:900;color:#5d3d05;line-height:1.75;padding:10px 12px;cursor:pointer;text-align:center;white-space:pre-wrap">مرحبٱ بكم في تطبيق ﾟ: ✧･ الهاشمي :･ﾟ✧ هنا موجود كل الغات اختر الغه الام  شكراً لكو نورتونا ❤️‍🔥🌹</button></div>'+
 '<div data-no-i18n="1" style="overflow-y:auto;padding-inline-end:2px">'+list+'</div></div>';
 document.body.appendChild(overlay);
 var charEl=overlay.querySelector("[data-lang-char]"),signEl=overlay.querySelector("[data-lang-sign]"),charIdx=0,charTimer=null;
@@ -4653,20 +4657,6 @@ st.textContent=
 'html[data-app-theme] #ms-listen,html[data-app-theme] #ms-reciter{background:var(--theme-bg)!important}'+
 'html[data-app-theme] body{color:var(--theme-on-bg,#1c1c1c)}'+
 'html[data-app-theme] [data-on-bg],html[data-app-theme] #ms-rec-title,html[data-app-theme] #ms-rec-sub,html[data-app-theme] #ms-rec-ayahs [data-ayah-flip="0"],html[data-app-theme] #ms-rec-ayahs [data-ayah-flip="1"]{color:var(--theme-on-bg,#ffffff)!important}'+
-'html[data-icon-theme] [data-tile]{background:var(--theme-icon)!important;color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] [data-tile] *{color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] [data-tile] button[data-play]{background:var(--theme-on-icon)!important;color:var(--theme-icon)!important}'+
-'html[data-icon-theme] .bg-\\[\\#f6a9c1\\],html[data-icon-theme] .bg-\\[\\#f8bbd0\\],html[data-icon-theme] .bg-\\[\\#f48fb1\\],html[data-icon-theme] .bg-\\[\\#f8c3d2\\],html[data-icon-theme] .bg-\\[\\#f9ccd9\\]{background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] :is(.bg-white,.bg-\\[\\#fff4e0\\],.bg-\\[\\#fdeef3\\],.bg-\\[\\#f7f9fb\\],.bg-\\[\\#fff7fa\\],.bg-\\[\\#fbdce8\\],.bg-\\[\\#e9f9ef\\],.bg-\\[\\#eceff1\\],.bg-\\[\\#fdf3f6\\],.bg-\\[\\#f7f9fc\\],.bg-\\[\\#e8f5e9\\],.bg-\\[\\#f1f1f1\\],.bg-\\[\\#ffebee\\],.bg-\\[\\#eeeeee\\]){background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] :is(.bg-white,.bg-\\[\\#fff4e0\\],.bg-\\[\\#fdeef3\\],.bg-\\[\\#f7f9fb\\],.bg-\\[\\#fff7fa\\],.bg-\\[\\#fbdce8\\],.bg-\\[\\#e9f9ef\\],.bg-\\[\\#eceff1\\],.bg-\\[\\#fdf3f6\\],.bg-\\[\\#f7f9fc\\],.bg-\\[\\#e8f5e9\\],.bg-\\[\\#f1f1f1\\],.bg-\\[\\#ffebee\\],.bg-\\[\\#eeeeee\\]) *{color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] :is([style*="background:#fff"],[style*="background: #fff"],[style*="background-color:#fff"],[style*="background:#e9e6de"],[style*="background:#f3ead9"],[style*="background:#f1e8da"],[style*="background:#eee"],[style*="background:#f7f3ec"],[style*="background:#fdeef3"]){background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] :is([style*="background:#fff"],[style*="background: #fff"],[style*="background-color:#fff"],[style*="background:#e9e6de"],[style*="background:#f3ead9"],[style*="background:#f1e8da"],[style*="background:#eee"],[style*="background:#f7f3ec"],[style*="background:#fdeef3"]) *{color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\]) :is(.bg-white,.bg-\[\#f6a9c1\],.bg-\[\#f8bbd0\],[style*="background:#fff"],[style*="background: #fff"]){background-color:var(--theme-on-icon)!important;color:var(--theme-icon)!important}'+
-'html[data-icon-theme] :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\]) :is(.bg-white,.bg-\[\#f6a9c1\],.bg-\[\#f8bbd0\],[style*="background:#fff"],[style*="background: #fff"]) *{color:var(--theme-icon)!important}'+
-'html[data-icon-theme] #install-bar{background:var(--theme-icon)!important;color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] #install-bar :is(.install-title,.install-sub,#install-close){color:var(--theme-on-icon)!important}'+
-'html[data-icon-theme] [data-mushaf-row].bg-white,html[data-icon-theme] [data-mushaf-row] .bg-white{background-color:#fff!important;color:#000!important}'+
-'html[data-icon-theme] [data-mushaf-row] *{color:#000!important}';
 (document.head||document.documentElement).appendChild(st);
 return st;
 }
@@ -5385,77 +5375,4 @@ ov.querySelector("#ms-live-back").addEventListener("click",function(){ov.remove(
 };
 })();
 
-(function(){
-if(window.__alBackTrap)return;window.__alBackTrap=true;
-var armed=false,suppress=false,lockUntil=0,checkTimer=null;
-try{document.documentElement.style.overscrollBehavior="none";if(document.body)document.body.style.overscrollBehavior="none"}catch(e){}
-function vis(el){return !!(el&&el.isConnected&&el.getClientRects().length>0)}
-function click(el){if(vis(el)){el.click();return true}return false}
-function overlayOpen(){
-if(document.querySelector("[data-color-picker],[data-language-picker],#ms-player,#ms-reciter,#ms-listen,#ms-rec-palette"))return true;
-var ds=document.querySelectorAll('[role="dialog"]');
-for(var i=0;i<ds.length;i++)if(vis(ds[i]))return true;
-return false;
-}
-function backBtn(){
-var bs=document.querySelectorAll('button[aria-label="رجوع"]');
-for(var i=0;i<bs.length;i++)if(vis(bs[i]))return bs[i];
-return null;
-}
-function isHome(){
-return !!document.querySelector('section[aria-label="كيف تشعر اليوم"]')&&!overlayOpen()&&!backBtn();
-}
-function arm(){
-if(armed||isHome())return;
-try{history.pushState({__alBack:1},"");armed=true}catch(e){}
-}
-function disarm(){
-if(!armed||!isHome())return;
-armed=false;suppress=true;
-try{history.back()}catch(e){suppress=false}
-setTimeout(function(){suppress=false},300);
-}
-function check(){if(isHome())disarm();else arm()}
-function scheduleCheck(){
-if(checkTimer)return;
-checkTimer=setTimeout(function(){checkTimer=null;check()},0);
-}
-function stepBack(){
-var picker=document.querySelector("[data-color-picker]");
-if(picker)return click(picker.querySelector("[data-close-color]"))||(picker.remove(),true);
-var langPicker=document.querySelector("[data-language-picker]");
-if(langPicker)return click(langPicker.querySelector("[data-close-lang]"))||(langPicker.remove(),true);
-var palette=document.getElementById("ms-rec-palette");
-if(palette){palette.remove();return true}
-if(click(document.getElementById("ms-pl-close")))return true;
-if(click(document.getElementById("ms-rec-back")))return true;
-if(click(document.getElementById("ms-listen-close")))return true;
-var dialogs=document.querySelectorAll('[role="dialog"]');
-for(var i=dialogs.length-1;i>=0;i--){var d=dialogs[i];if(!vis(d))continue;
-var btns=d.querySelectorAll("button");
-for(var j=0;j<btns.length;j++){var lab=btns[j].getAttribute("aria-label")||"";
-if(lab.indexOf("إغلاق")===0||lab==="رجوع"){if(click(btns[j]))return true}}}
-if(click(backBtn()))return true;
-var nav=document.querySelector('nav[aria-label="التنقل الرئيسي"]');
-if(nav&&!isHome()){var nb=nav.querySelectorAll("button");
-for(var m=0;m<nb.length;m++)if(nb[m].textContent.indexOf("المزيد")>=0)return click(nb[m])}
-return false;
-}
-window.addEventListener("popstate",function(){
-if(suppress){suppress=false;return}
-armed=false;
-var now=Date.now();
-if(now<lockUntil){arm();return}
-lockUntil=now+700;
-stepBack();
-arm();
-scheduleCheck();
-setTimeout(check,350);
-});
-document.addEventListener("click",scheduleCheck,true);
-if(window.MutationObserver&&document.body){
-new MutationObserver(scheduleCheck).observe(document.body,{childList:true,subtree:true});
-}
-scheduleCheck();
-setTimeout(check,600);
-})();
+
