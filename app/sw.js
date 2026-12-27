@@ -13,13 +13,12 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v102';
+const VERSION = 'app-v103';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
   'index.html',
   'app.js',
-  'theme.js',
   'app.css',
   'texts.js',
   'mushaf.js',
@@ -34,7 +33,7 @@ const SHELL = [
   'icon-192.png',
   'icon-512.png',
 ];
-const ESSENTIAL = ['index.html', 'app.js', 'theme.js', 'app.css', 'texts.js', 'images.js', 'audio1.js', 'audio2.js'];
+const ESSENTIAL = ['index.html', 'app.js', 'app.css', 'texts.js', 'images.js', 'audio1.js', 'audio2.js'];
 // Card maker backgrounds: filled in the background after the first open, so they are
 // there offline without making the install wait for them.
 const BG = [];
