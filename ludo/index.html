@@ -34,6 +34,13 @@ button{font-family:inherit;cursor:pointer;border:0;border-radius:12px;font-weigh
 .small.wa{background:#25d366;color:#fff}
 .or{text-align:center;opacity:.85;margin:14px 0 0;font-weight:700}
 .countrow{display:flex;gap:8px;margin-top:6px}
+.namesearch{margin-top:10px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px}
+.namesearch label{margin:0 0 6px}
+.namesearch input{padding:11px;font-size:16px}
+.namelist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.namechip{flex:1 1 30%;padding:12px 4px;font-size:16px;background:rgba(255,255,255,.92);color:#222;border:2px solid transparent}
+.namechip.selected{background:linear-gradient(180deg,#ffb300,#fb8c00);color:#fff;border-color:#ffd54f;box-shadow:0 0 10px rgba(255,213,79,.8)}
+.namenone{width:100%;text-align:center;opacity:.9;font-weight:700;padding:6px 0}
 .countbtn{flex:1;padding:15px 2px;font-size:27px;background:rgba(255,255,255,.18);color:#fff;border:2px solid rgba(255,255,255,.4)}
 .countbtn small{display:block;font-size:12px;font-weight:700;opacity:.9;margin-top:3px}
 .countbtn.selected{background:linear-gradient(180deg,#ffb300,#fb8c00);border-color:#ffd54f;box-shadow:0 0 12px rgba(255,213,79,.8)}
@@ -134,6 +141,11 @@ details li{margin:5px 0;line-height:1.7}
   <div class="card">
     <label for="name">اسمك</label>
     <input id="name" maxlength="14" placeholder="اكتب اسمك">
+    <div class="namesearch">
+      <label for="nameSearch">🔍 ابحث عن اسمك</label>
+      <input id="nameSearch" placeholder="اكتب حرف من الاسم…" autocomplete="off">
+      <div class="namelist" id="nameList"></div>
+    </div>
     <label>عدد اللاعبين؟</label>
     <div class="countrow" id="countRow">
       <button type="button" class="countbtn" data-count="2">2</button>
@@ -207,7 +219,7 @@ details li{margin:5px 0;line-height:1.7}
 
 <script>
 'use strict';
-var LUDO_BUILD='2026-12-28-ludo4';
+var LUDO_BUILD='2026-12-28-ludo5';
 (function(){
   try{
     if(location.protocol.indexOf('http')!==0||!window.fetch)return;
@@ -986,9 +998,29 @@ function makeCode(){
   return c;
 }
 
+var paintNames=null;
+function initNameSearch(){
+  if(paintNames){paintNames();return;}
+  var savedNames=['هاشم احمد','محمد بشير','محمد حنفي','صفوت النور','خليفه','منذر سليمان'];
+  function normName(t){return String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();}
+  paintNames=function(){
+    var q=normName($('nameSearch').value),list=$('nameList');list.innerHTML='';
+    var shown=savedNames.filter(function(n){return !q||normName(n).indexOf(q)>-1;});
+    if(!shown.length){var d=document.createElement('div');d.className='namenone';d.textContent='مفيش اسم مطابق — اكتب اسمك فوق بإيدك';list.appendChild(d);return;}
+    shown.forEach(function(n){
+      var b=document.createElement('button');b.type='button';b.className='namechip'+($('name').value.trim()===n?' selected':'');b.textContent=n;
+      b.onclick=function(){$('name').value=n;myName=n;localStorage.setItem('ludo-name',n);paintNames();};
+      list.appendChild(b);
+    });
+  };
+  $('nameSearch').addEventListener('input',paintNames);
+  $('name').addEventListener('input',paintNames);
+  paintNames();
+}
 function init(){
   buildBoard(); buildDiceRows('square');
   $('name').value=myName;
+  initNameSearch();
   var params=new URLSearchParams(location.search);
   var rc=(params.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
   if(rc) $('code').value=rc;
@@ -1074,6 +1106,7 @@ function loadMqtt(urls,i){
   s.onload=init; s.onerror=function(){loadMqtt(urls,i+1);};
   document.head.appendChild(s);
 }
+initNameSearch();
 loadMqtt(['https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js','https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js','https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js'],0);
 </script>
 </body>
