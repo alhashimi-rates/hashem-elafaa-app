@@ -2,129 +2,324 @@ window.__LANG_CHAR="data:image/webp;base64,UklGRu5gAABXRUJQVlA4IOJgAABwiwGdASocA
 (function(){var st=document.createElement("style");st.id="al-hashemi-icon-style";st.textContent="html[data-icon-theme] [data-tile]{background:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] [data-tile] *{color:var(--theme-on-icon)!important}html[data-icon-theme] [data-tile] button[data-play]{background:var(--theme-on-icon)!important;color:var(--theme-icon)!important}html[data-icon-theme] .bg-\\[\\#f6a9c1\\],html[data-icon-theme] .bg-\\[\\#f8bbd0\\],html[data-icon-theme] .bg-\\[\\#f48fb1\\],html[data-icon-theme] .bg-\\[\\#f8c3d2\\],html[data-icon-theme] .bg-\\[\\#f9ccd9\\]{background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#fff4e0\\],.bg-\\[\\#fdeef3\\],.bg-\\[\\#f7f9fb\\],.bg-\\[\\#fff7fa\\],.bg-\\[\\#fbdce8\\],.bg-\\[\\#e9f9ef\\],.bg-\\[\\#eceff1\\],.bg-\\[\\#fdf3f6\\],.bg-\\[\\#f7f9fc\\],.bg-\\[\\#e8f5e9\\],.bg-\\[\\#f1f1f1\\],.bg-\\[\\#ffebee\\],.bg-\\[\\#eeeeee\\]){background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#fff4e0\\],.bg-\\[\\#fdeef3\\],.bg-\\[\\#f7f9fb\\],.bg-\\[\\#fff7fa\\],.bg-\\[\\#fbdce8\\],.bg-\\[\\#e9f9ef\\],.bg-\\[\\#eceff1\\],.bg-\\[\\#fdf3f6\\],.bg-\\[\\#f7f9fc\\],.bg-\\[\\#e8f5e9\\],.bg-\\[\\#f1f1f1\\],.bg-\\[\\#ffebee\\],.bg-\\[\\#eeeeee\\]) *{color:var(--theme-on-icon)!important}html[data-icon-theme] :is([style*=\"background:#fff\"],[style*=\"background: #fff\"],[style*=\"background-color:#fff\"],[style*=\"background:#e9e6de\"],[style*=\"background:#f3ead9\"],[style*=\"background:#f1e8da\"],[style*=\"background:#eee\"],[style*=\"background:#f7f3ec\"],[style*=\"background:#fdeef3\"]){background-color:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] :is([style*=\"background:#fff\"],[style*=\"background: #fff\"],[style*=\"background-color:#fff\"],[style*=\"background:#e9e6de\"],[style*=\"background:#f3ead9\"],[style*=\"background:#f1e8da\"],[style*=\"background:#eee\"],[style*=\"background:#f7f3ec\"],[style*=\"background:#fdeef3\"]) *{color:var(--theme-on-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\]) :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\],[style*=\"background:#fff\"],[style*=\"background: #fff\"]){background-color:var(--theme-on-icon)!important;color:var(--theme-icon)!important}html[data-icon-theme] :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\]) :is(.bg-white,.bg-\\[\\#f6a9c1\\],.bg-\\[\\#f8bbd0\\],[style*=\"background:#fff\"],[style*=\"background: #fff\"]) *{color:var(--theme-icon)!important}html[data-icon-theme] #install-bar{background:var(--theme-icon)!important;color:var(--theme-on-icon)!important}html[data-icon-theme] #install-bar :is(.install-title,.install-sub,#install-close){color:var(--theme-on-icon)!important}html[data-icon-theme] [data-mushaf-row].bg-white,html[data-icon-theme] [data-mushaf-row] .bg-white{background-color:#fff!important;color:#000!important}html[data-icon-theme] [data-mushaf-row] *{color:#000!important}";(document.head||document.documentElement).appendChild(st)})();
 (function(){
 if(window.__alBackTrap)return;window.__alBackTrap=true;
-var current=null,setter=null,stack=[],handling=false;
-function viewKey(v){
-if(!v||!v.kind)return "";
-if(v.kind==="tile"||v.kind==="storyTile")return v.kind+":"+(v.tile&&v.tile.key||"");
-var parts=[v.kind];
-Object.keys(v).sort().forEach(function(k){
-if(k==="kind")return;
-var x=v[k];
-if(typeof x==="string"||typeof x==="number"||typeof x==="boolean")parts.push(k+"="+x);
-});
-return parts.join("|");
-}
-function noteView(view,set){
-if(!view||!view.kind)return;
-if(set)setter=set;
-if(!current){
-current=view;
-if(view.kind!=="home")stack=[{kind:"home"}];
-return;
-}
-if(viewKey(view)===viewKey(current)){current=view;return}
-if(stack.length&&viewKey(view)===viewKey(stack[stack.length-1])){
-stack.pop();current=view;return;
-}
-stack.push(current);
-if(stack.length>60)stack.shift();
-current=view;
-}
-window.__alNoteView=noteView;
-function vis(el){return !!(el&&el.isConnected&&el.getClientRects().length>0)}
-function click(el){if(vis(el)){el.click();return true}return false}
-function backBtn(){
-var bs=document.querySelectorAll('button[aria-label="رجوع"]');
-for(var i=0;i<bs.length;i++)if(vis(bs[i]))return bs[i];
-return null;
-}
-function closeOverlay(){
-var picker=document.querySelector("[data-color-picker]");
-if(picker)return click(picker.querySelector("[data-close-color]"))||(picker.remove(),true);
-var langPicker=document.querySelector("[data-language-picker]");
-if(langPicker)return click(langPicker.querySelector("[data-close-lang]"))||(langPicker.remove(),true);
-var palette=document.getElementById("ms-rec-palette");
-if(palette){palette.remove();return true}
-if(click(document.getElementById("ms-pl-close")))return true;
-if(click(document.getElementById("ms-rec-back")))return true;
-if(click(document.getElementById("ms-listen-close")))return true;
-var onboarding=document.querySelector("[data-ob-root]");
-if(onboarding){
-var obBack=onboarding.querySelector('button[aria-label="رجوع"],button[aria-label="إغلاق"]');
-click(obBack);
-return true;
-}
-var dialogs=document.querySelectorAll('[role="dialog"]');
-for(var i=dialogs.length-1;i>=0;i--){
-var d=dialogs[i];if(!vis(d))continue;
-var btns=d.querySelectorAll("button");
-for(var j=0;j<btns.length;j++){
-var lab=btns[j].getAttribute("aria-label")||"";
-if(lab.indexOf("إغلاق")===0||lab==="رجوع"){
-if(click(btns[j]))return true;
-}
-}
-}
-return false;
-}
-function domHome(){
-var mood=document.querySelector('section[aria-label="كيف تشعر اليوم"]');
-return vis(mood)&&!backBtn();
-}
-function handleBack(){
-if(handling)return true;
-handling=true;
-try{
-if(closeOverlay())return true;
-if(current&&setter){
-if(stack.length){
-var target=stack.pop();
-current=target;
-setter(target);
-return true;
-}
-if(current.kind!=="home"){
-current={kind:"home"};
-setter(current);
-return true;
-}
-return false;
-}
-if(click(backBtn()))return true;
-if(!domHome()){
-var nav=document.querySelector('nav[aria-label="التنقل الرئيسي"]');
-if(nav){
-var nb=nav.querySelectorAll("button");
-for(var m=0;m<nb.length;m++){
-if(nb[m].textContent.indexOf("المزيد")>=0)return click(nb[m]);
-}
-}
-return true;
-}
-return false;
-}finally{
-handling=false;
-}
-}
-window.__alHandleBack=handleBack;
-window.__alBackState=function(){
-return {current:current?viewKey(current):null,stack:stack.map(viewKey)};
-};
-/* Fallback for the old APK shell / installed PWA, whose back gesture is a
-   history traversal: exactly one sentinel, re-armed synchronously in the
-   popstate handler. No click timers, no settle timer, no DOM guessing. */
-var exiting=false;
-function arm(){
-try{
-if(history.state&&history.state.__alBack)return;
-history.pushState({__alBack:111},"");
-}catch(e){}
-}
-arm();
-window.addEventListener("popstate",function(){
-if(exiting)return;
-if(handleBack()){arm();return}
-exiting=true;
-try{history.back()}catch(e){exiting=false;arm()}
-});
+  /* ---- One-step back, everywhere (1.0.112) ----
+     Root cause of the repeated phone failure: earlier builds kept ONE
+     sentinel history entry for the whole app. The phone's back-swipe
+     preview therefore always showed the first/home snapshot, even from a
+     deep section; after the swipe committed, the intermediate section
+     appeared -- home -> section -> home, pages over each other, and a
+     section that looked as if it had reopened. A sentinel pushed on load
+     can also be skipped by Chrome's history-manipulation intervention,
+     and the in-app back arrow left the sentinel armed so the next system
+     swipe exited instead of stepping back.
+     Now every screen the user actually opens gets its own history entry
+     (pushed from the tap that opened it), every overlay layer gets one,
+     the in-app arrow and the system swipe move the same history pointer,
+     and one swipe lands exactly one step toward home. The native APK
+     callback (window.__alHandleBack) uses the same stack. */
+  var backCurrent = null, backSetter = null, backStack = [];
+  var overlayDepth = 0, suppressPop = 0, pendingReplace = null;
+  var lastBackAt = 0, overlayCheckTimer = 0;
+  function viewKey(v) {
+    if (!v || !v.kind) return "";
+    var parts = [v.kind];
+    Object.keys(v).sort().forEach(function (k) {
+      if (k === "kind") return;
+      var val = v[k];
+      if (k === "tile" && val && val.key) parts.push("tile=" + val.key);
+      else if (val == null || typeof val === "string" || typeof val === "number" || typeof val === "boolean") parts.push(k + "=" + val);
+    });
+    return parts.join("|");
+  }
+  function serializeView(v) {
+    if (!v) return { kind: "home" };
+    if ((v.kind === "tile" || v.kind === "storyTile") && v.tile && v.tile.key) return { kind: v.kind, tileKey: v.tile.key };
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      var val = v[k];
+      if (val == null || typeof val === "string" || typeof val === "number" || typeof val === "boolean") out[k] = val;
+    });
+    if (!out.kind) out.kind = "home";
+    return out;
+  }
+  function deserializeView(raw) {
+    if (!raw || !raw.kind) return { kind: "home" };
+    try { if (window.__alDeserializeView) { var v = window.__alDeserializeView(raw); if (v) return v; } } catch (e) {}
+    return raw;
+  }
+  function navState(view, depth, overlay) {
+    return { __alNav: 112, key: viewKey(view), depth: depth, overlay: !!overlay,
+             view: serializeView(view), stack: backStack.map(serializeView) };
+  }
+  function navUrl(view) {
+    var k = viewKey(view);
+    return k === "home" ? "#/" : "#/" + encodeURIComponent(k);
+  }
+  function pushNav(view, depth, overlay) {
+    try { history.pushState(navState(view, depth, overlay), "", navUrl(view)); } catch (e) {}
+  }
+  function replaceNav(view, depth, overlay) {
+    try { history.replaceState(navState(view, depth, overlay), "", navUrl(view)); } catch (e) {}
+  }
+  function goSuppressed(delta) {
+    if (!delta) return;
+    suppressPop++;
+    try { history.go(delta); } catch (e) { suppressPop--; }
+  }
+  function vis(el) {
+    if (!el) return false;
+    try {
+      var r = el.getBoundingClientRect(), st = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && st.display !== "none" && st.visibility !== "hidden";
+    } catch (e) { return false; }
+  }
+  var OVERLAY_LAYERS = [
+    ["#ms-player", "#ms-pl-close"], ["#ms-reciter", "#ms-rec-back"],
+    ["#ms-listen", "#ms-listen-close"], ["#ms-live", "#ms-live-back"],
+    ["#ms-settings", "#ms-set-close"], ["[data-color-picker]", "[data-close-color]"],
+    ["[data-language-picker]", "[data-close-lang]"], [".qs-overlay", ".qs-back"],
+    [".welcome-overlay", ".welcome-close"], ["[data-ob-root]", "#ob-back"]
+  ];
+  function overlayCount() {
+    var n = 0;
+    OVERLAY_LAYERS.forEach(function (pair) { if (vis(document.querySelector(pair[0]))) n++; });
+    if (!n) {
+      var dlgs = document.querySelectorAll('[role="dialog"]');
+      for (var i = dlgs.length - 1; i >= 0; i--) {
+        var dlg = dlgs[i];
+        if (vis(dlg) && (getComputedStyle(dlg).position === 'fixed' || dlg.getAttribute('aria-modal') === 'true' || (dlg.parentElement && getComputedStyle(dlg.parentElement).position === 'fixed')) && dlg.querySelector('button[aria-label="رجوع"],button[aria-label="إغلاق"],button[aria-label="اضغط للرجوع"]')) { n = 1; break; }
+      }
+    }
+    return n;
+  }
+  function closeTopOverlay() {
+    for (var i = 0; i < OVERLAY_LAYERS.length; i++) {
+      var root = document.querySelector(OVERLAY_LAYERS[i][0]);
+      if (vis(root)) {
+        var btn = root.querySelector(OVERLAY_LAYERS[i][1]) || document.querySelector(OVERLAY_LAYERS[i][1]);
+        if (btn) { btn.click(); return true; }
+        if (OVERLAY_LAYERS[i][0] === "[data-color-picker]" || OVERLAY_LAYERS[i][0] === "[data-language-picker]") { root.remove(); return true; }
+        return false;
+      }
+    }
+    var dlgs = document.querySelectorAll('[role="dialog"]');
+    for (var i = dlgs.length - 1; i >= 0; i--) {
+      var dlg = dlgs[i];
+      if (!vis(dlg) || !(getComputedStyle(dlg).position === 'fixed' || dlg.getAttribute('aria-modal') === 'true' || (dlg.parentElement && getComputedStyle(dlg.parentElement).position === 'fixed'))) continue;
+      var b = dlg.querySelector('button[aria-label="رجوع"],button[aria-label="اضغط للرجوع"],button[aria-label="إغلاق"]');
+      if (b) { b.click(); return true; }
+    }
+    return false;
+  }
+  /* Keep history entries in sync with overlay layers actually on screen.
+     Opening a layer (from a tap) pushes one entry; closing it with its own
+     button traverses back over that entry, so a later system swipe steps
+     to the previous screen instead of exiting or reopening the layer. */
+  function syncOverlay() {
+    if (!backCurrent) return;
+    var actual = overlayCount();
+    if (actual > overlayDepth) {
+      while (overlayDepth < actual) { overlayDepth++; pushNav(backCurrent, backStack.length + overlayDepth, true); }
+    } else if (actual < overlayDepth) {
+      var delta = overlayDepth - actual;
+      overlayDepth = actual;
+      goSuppressed(-delta);
+    }
+  }
+  function scheduleOverlaySync() {
+    if (overlayCheckTimer) return;
+    overlayCheckTimer = setTimeout(function () { overlayCheckTimer = 0; syncOverlay(); }, 0);
+    setTimeout(syncOverlay, 360);
+  }
+  document.addEventListener("click", scheduleOverlaySync, true);
+  var bootOverlayTries = 0;
+  var bootOverlayTimer = setInterval(function () {
+    bootOverlayTries++; syncOverlay();
+    if (bootOverlayTries > 16) clearInterval(bootOverlayTimer);
+  }, 300);
+
+  window.__alNoteView = function (view, setter) {
+    if (setter) backSetter = setter;
+    if (!view || !view.kind) return;
+    if (!backCurrent) {
+      backCurrent = view;
+      var hs = null;
+      try { hs = history.state; } catch (e) {}
+      if (hs && hs.__alNav === 112 && hs.key === viewKey(view) && Array.isArray(hs.stack)) {
+        /* Reload / pull-to-refresh inside a section: rebuild the exact
+           stack stored in this history entry, do not invent a shortcut. */
+        backStack = hs.stack.map(deserializeView);
+        overlayDepth = 0;
+        if (hs.overlay) replaceNav(view, backStack.length, false);
+      } else if (view.kind === "home") {
+        backStack = []; overlayDepth = 0; replaceNav(view, 0, false);
+      } else {
+        backStack = [{ kind: "home" }]; overlayDepth = 0;
+        replaceNav({ kind: "home" }, 0, false);
+        pushNav(view, 1, false);
+      }
+      scheduleOverlaySync();
+      return;
+    }
+    var key = viewKey(view), curKey = viewKey(backCurrent);
+    if (key === curKey) { backCurrent = view; scheduleOverlaySync(); return; }
+    var actualOverlays = overlayCount();
+    var overlayWas = overlayDepth;
+    if (actualOverlays < overlayDepth) overlayDepth = actualOverlays;
+    /* Backward jump (in-app arrow, or a tile that returns to an ancestor):
+       move the history pointer by the same number of steps. */
+    for (var i = backStack.length - 1; i >= 0; i--) {
+      if (viewKey(backStack[i]) === key) {
+        var delta = backStack.length - i;
+        backStack = backStack.slice(0, i);
+        backCurrent = view;
+        goSuppressed(-(delta + overlayWas));
+        scheduleOverlaySync();
+        return;
+      }
+    }
+    if (view.kind === "home") {
+      var depth = backStack.length;
+      backStack = []; backCurrent = view;
+      if (depth + overlayWas > 0) goSuppressed(-(depth + overlayWas));
+      else replaceNav(view, 0, false);
+      scheduleOverlaySync();
+      return;
+    }
+    if (view.kind === "nav" && backCurrent.kind !== "home") {
+      if (backCurrent.kind === "nav") {
+        /* Tab-to-tab is sideways, not a new back step. */
+        backStack = [{ kind: "home" }]; backCurrent = view;
+        if (overlayWas) { overlayDepth = 0; goSuppressed(-overlayWas); pendingReplace = view; }
+        else replaceNav(view, 1, false);
+      } else {
+        /* Deep section -> bottom tab: unwind to depth 1, then relabel it. */
+        var unwind = backStack.length - 1 + overlayWas;
+        backStack = [{ kind: "home" }]; backCurrent = view; overlayDepth = 0;
+        if (unwind > 0) { pendingReplace = view; goSuppressed(-unwind); }
+        else replaceNav(view, 1, false);
+      }
+      scheduleOverlaySync();
+      return;
+    }
+    /* Forward: one new screen, one new history entry. If an overlay layer
+       closed as part of this navigation, reuse its entry instead of
+       leaving a stale layer entry under the new screen. */
+    backStack.push(backCurrent);
+    if (backStack.length > 200) backStack.shift();
+    backCurrent = view;
+    if (overlayWas > overlayDepth) replaceNav(view, backStack.length, false);
+    else pushNav(view, backStack.length, false);
+    scheduleOverlaySync();
+  };
+
+  function stepBackOnce() {
+    if (overlayCount() > 0) {
+      if (closeTopOverlay()) {
+        if (overlayDepth > 0) overlayDepth--;
+        setTimeout(syncOverlay, 0);
+        return true;
+      }
+    }
+    if (backStack.length && backSetter) {
+      var target = backStack.pop();
+      backCurrent = target;
+      backSetter(target);
+      return true;
+    }
+    if (backCurrent && backCurrent.kind !== "home" && backSetter) {
+      backStack = []; backCurrent = { kind: "home" };
+      backSetter(backCurrent);
+      return true;
+    }
+    return false;
+  }
+  /* Native APK shell callback and any in-page caller. */
+  window.__alHandleBack = function () {
+    var now = Date.now();
+    if (now - lastBackAt < 180) return true; /* same gesture delivered twice */
+    lastBackAt = now;
+    var hadOverlay = overlayCount() > 0;
+    var depthBefore = backStack.length;
+    if (!stepBackOnce()) return false;
+    if (hadOverlay) {
+      /* stepBackOnce already consumed one overlay entry; syncOverlay
+         traverses any extra layers that closed with it. */
+      if (overlayDepth >= 0) goSuppressed(-1);
+    } else {
+      goSuppressed(-Math.max(1, depthBefore - backStack.length));
+    }
+    return true;
+  };
+  window.__alBackDebug = function () {
+    return { current: backCurrent ? viewKey(backCurrent) : null,
+             stack: backStack.map(viewKey), overlayDepth: overlayDepth,
+             overlays: overlayCount(), historyState: (function(){ try { return history.state; } catch(e){ return null; } })() };
+  };
+
+  window.addEventListener("popstate", function (e) {
+    if (suppressPop > 0) {
+      suppressPop--;
+      if (pendingReplace && suppressPop === 0) {
+        var v = pendingReplace; pendingReplace = null;
+        replaceNav(v, backStack.length, false);
+      }
+      return;
+    }
+    var hs = e.state;
+    /* Overlay layer on top: this traversal closes exactly that layer. */
+    if (overlayCount() > 0) {
+      if (closeTopOverlay()) {
+        if (overlayDepth > 0) overlayDepth--;
+        setTimeout(function () {
+          var actual = overlayCount();
+          if (actual > overlayDepth) {
+            /* Internal overlay step (search/onboarding): re-arm its entry
+               so the next swipe steps again instead of leaving. */
+            while (overlayDepth < actual) { overlayDepth++; pushNav(backCurrent, backStack.length + overlayDepth, true); }
+          } else if (actual < overlayDepth) {
+            var d = overlayDepth - actual; overlayDepth = actual; goSuppressed(-d);
+          } else if (hs && hs.__alNav === 112 && hs.key !== viewKey(backCurrent) && actual === 0) {
+            /* Overlay had no entry of its own; restore the screen entry. */
+            pushNav(backCurrent, backStack.length, false);
+          }
+        }, 0);
+        return;
+      }
+    }
+    if (!backCurrent || !backSetter) return;
+    if (hs && hs.__alNav === 112 && typeof hs.depth === "number") {
+      if (hs.overlay) { goSuppressed(-1); return; }
+      if (hs.depth < backStack.length) {
+        var target = hs.depth === 0 ? { kind: "home" } : (backStack[hs.depth] || deserializeView(hs.view));
+        backStack = backStack.slice(0, hs.depth);
+        backCurrent = target;
+        backSetter(target);
+        return;
+      }
+      if (hs.depth > backStack.length) {
+        /* Forward swipe: reopen exactly the next screen, one step. */
+        var fwd = deserializeView(hs.view);
+        if (fwd && viewKey(fwd) !== viewKey(backCurrent)) {
+          backStack.push(backCurrent);
+          backCurrent = fwd;
+          backSetter(fwd);
+        }
+        return;
+      }
+      if (hs.key !== viewKey(backCurrent)) {
+        var same = deserializeView(hs.view);
+        backCurrent = same;
+        backSetter(same);
+      }
+      return;
+    }
+    /* Entry from before this build / outside the app. */
+    if (stepBackOnce()) {
+      pushNav(backCurrent, backStack.length, false);
+    } else {
+      try { history.back(); } catch (err) {}
+    }
+  });
+
 })();
