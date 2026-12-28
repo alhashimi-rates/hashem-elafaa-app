@@ -228,3 +228,4 @@ self.addEventListener('message', (event) => {
 });
 
 // 1.0.92 downloaded surahs saved in-app and play offline
+// 1.0.112 APK rebuild with final app-v112 shell
