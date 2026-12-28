@@ -25,6 +25,12 @@ button{font-family:inherit;cursor:pointer;border:0;border-radius:12px;font-weigh
 .small{padding:11px 8px;font-size:15px;background:rgba(255,255,255,.92);color:#222}
 .small.wa{background:#25d366;color:#fff}
 .or{text-align:center;opacity:.85;margin:14px 0 0;font-weight:700}
+.countrow{display:flex;gap:8px;margin-top:6px}
+.countbtn{flex:1;padding:13px 4px;font-size:16px;background:rgba(255,255,255,.18);color:#fff;border:2px solid rgba(255,255,255,.4)}
+.countbtn small{display:block;font-size:12px;font-weight:700;opacity:.9;margin-top:3px}
+.countbtn.selected{background:linear-gradient(180deg,#ffb300,#fb8c00);border-color:#ffd54f;box-shadow:0 0 12px rgba(255,213,79,.8)}
+.pchip.empty{opacity:.65;border:2px dashed rgba(255,255,255,.5);background:transparent}
+#lobbyCount{text-align:center;font-size:17px;font-weight:800;margin:8px 0 2px}
 #status{text-align:center;font-size:13px;opacity:.9;margin:6px 0}
 #err{display:none;background:#b71c1c;border-radius:12px;padding:12px;text-align:center;font-weight:700;margin-bottom:12px}
 .roomcode{text-align:center;font-size:17px}
@@ -70,6 +76,12 @@ details li{margin:5px 0;line-height:1.7}
   <div class="card">
     <label for="name">اسمك</label>
     <input id="name" maxlength="14" placeholder="اكتب اسمك">
+    <label>هتلعب إنت وكام واحد؟</label>
+    <div class="countrow" id="countRow">
+      <button type="button" class="countbtn" data-count="2">أنا وواحد بس<small>لاعبان</small></button>
+      <button type="button" class="countbtn" data-count="3">أنا واثنين<small>3 لاعبين</small></button>
+      <button type="button" class="countbtn" data-count="4">أنا وثلاثة<small>4 لاعبين</small></button>
+    </div>
     <button class="big" id="createBtn">➕ اعمل غرفة جديدة</button>
     <p class="or">— أو ادخل غرفة صاحبك —</p>
     <label for="code">كود الغرفة</label>
@@ -86,6 +98,7 @@ details li{margin:5px 0;line-height:1.7}
       <button class="small" id="copyBtn">📋 انسخ رابط الدعوة</button>
       <button class="small wa" id="waBtn">💬 ابعت واتساب</button>
     </div>
+    <div id="lobbyCount"></div>
     <div class="players" id="players"></div>
     <button class="big hidden" id="startBtn">▶️ ابدأ اللعبة</button>
     <div id="lobbyHint" style="text-align:center;opacity:.9"></div>
@@ -111,7 +124,7 @@ details li{margin:5px 0;line-height:1.7}
 <details>
 <summary>📖 قوانين اللعبة</summary>
 <ul>
-<li>من 2 لـ4 لاعبين، كل لاعب له 4 قطع.</li>
+<li>صاحب الغرفة بيختار العدد: هو وواحد، أو هو واثنين، أو هو وثلاثة. كل لاعب له 4 قطع، واللعبة تبدأ لما يكتمل العدد.</li>
 <li>ارمِ النرد، ولازم تجيب <b>6</b> عشان تطلّع قطعة من البيت.</li>
 <li>الستة بتديك رمية تانية، ولو جبت 3 ستات ورا بعض الدور يعدّي عليك.</li>
 <li>لو وقفت على قطعة خصم لوحدها، بتاكلها وترجع بيتها، وتاخد رمية تانية.</li>
@@ -187,6 +200,7 @@ if(!clientId){clientId='c'+Math.random().toString(36).slice(2,12);localStorage.s
 var myName=localStorage.getItem('ludo-name')||'';
 var roomCode=null,isHost=false,state=null,lastSeq=-1,clients=[],connectedCount=0;
 var seenIntents={},joinTimer=null,joinDeadline=0,passTimer=null,lastDiceShown=null;
+var selectedCount=parseInt(localStorage.getItem('ludo-count')||'2',10);if([2,3,4].indexOf(selectedCount)<0)selectedCount=2;
 var BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081','wss://broker.connectmq.com:8084/mqtt'];
 function topic(){return 'afai-ludo-2026/'+roomCode;}
 function mid(){return clientId+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);}
@@ -245,8 +259,8 @@ function connectBrokers(){
 function subscribeAll(){clients.forEach(function(c){if(c.connected)c.subscribe(topic(),{qos:1});});}
 
 /* ===== منطق صاحب الغرفة ===== */
-function newState(code){
-  return {v:1,seq:0,code:code,hostId:clientId,phase:'lobby',players:[],pawns:{},
+function newState(code,maxPlayers){
+  return {v:1,seq:0,code:code,hostId:clientId,phase:'lobby',maxPlayers:maxPlayers||4,players:[],pawns:{},
     turnSeat:null,dice:null,sixCount:0,movable:[],msg:'',winner:null};
 }
 function addPlayer(id,name){
@@ -263,7 +277,8 @@ function handleIntent(m){
     var existing=state.players.filter(function(p){return p.id===m.from;})[0];
     if(existing){existing.connected=true;existing.lastSeen=Date.now();existing.name=m.name||existing.name;broadcastState();return;}
     if(state.phase!=='lobby'){publish({type:'reject',mid:mid(),from:clientId,to:m.from,msg:'اللعبة بدأت خلاص في الغرفة دي، استنى لعبة جديدة أو اعمل غرفة تانية.'});return;}
-    if(state.players.length>=4){publish({type:'reject',mid:mid(),from:clientId,to:m.from,msg:'الغرفة كملت 4 لاعبين.'});return;}
+    var cap=state.maxPlayers||4;
+    if(state.players.length>=cap){publish({type:'reject',mid:mid(),from:clientId,to:m.from,msg:'الغرفة كملت '+cap+' لاعبين، ما فيهاش مكان.'});return;}
     var p=addPlayer(m.from,(m.name||'لاعب').slice(0,14));
     state.msg=p.name+' دخل الغرفة 👋';
     broadcastState(); return;
@@ -336,7 +351,7 @@ function doMove(me,pawnIdx){
   broadcastState();
 }
 function startGame(){
-  if(!isHost||state.players.length<2) return;
+  if(!isHost||state.players.length<(state.maxPlayers||4)) return;
   state.players.forEach(function(p){state.pawns[p.seat]=[-1,-1,-1,-1];});
   state.phase='playing'; state.winner=null; state.dice=null; state.movable=[]; state.sixCount=0;
   state.turnSeat=TURN_ORDER.filter(function(s){return playerBySeat(state,s);})[0];
@@ -440,9 +455,12 @@ function render(){
     pl.appendChild(chip);
   });
   var inLobby=state.phase==='lobby';
+  var cap=state.maxPlayers||4,joined=state.players.length,left=Math.max(0,cap-joined);
+  $('lobbyCount').textContent=inLobby?('👥 دخل '+joined+' من '+cap+(left>0?' — فاضل '+left:' — اكتمل العدد ✅')):'';
+  if(inLobby){for(var ei=0;ei<left;ei++){var echip=document.createElement('div');echip.className='pchip empty';echip.textContent='⏳ مكان فاضي';pl.appendChild(echip);}}
   $('startBtn').classList.toggle('hidden',!(isHost&&inLobby));
-  $('startBtn').disabled=state.players.length<2;
-  $('lobbyHint').textContent=inLobby?(isHost?(state.players.length<2?'استنى صاحبك يدخل بالكود، وبعدين دوس ابدأ':'جاهز! دوس ابدأ اللعبة'):'استنى صاحب الغرفة يبدأ اللعبة…'):'';
+  $('startBtn').disabled=joined<cap;
+  $('lobbyHint').textContent=inLobby?(joined<cap?(isHost?'ابعت الكود لأصحابك، اللعبة هتبدأ لما يكتمل العدد':'استنى باقي اللاعبين يدخلوا…'):(isHost?'اكتمل العدد! دوس ابدأ اللعبة':'اكتمل العدد، استنى صاحب الغرفة يبدأ…')):'';
   var turnP=state.turnSeat!==null?playerBySeat(state,state.turnSeat):null;
   $('turnbar').textContent=state.phase==='playing'&&turnP?('دور: '+turnP.name+' '+COLORS[turnP.seat].name):'';
   $('turnbar').style.color=turnP?COLORS[turnP.seat].light:'#fff';
@@ -495,7 +513,8 @@ function enterAsGuest(code){
 }
 function enterAsHost(code,restored){
   roomCode=code; isHost=true;
-  state=restored||newState(code);
+  state=restored||newState(code,selectedCount);
+  if(!state.maxPlayers)state.maxPlayers=4;
   if(!playerBySeat(state,state.players.filter(function(p){return p.id===clientId;})[0]?.seat)){
     if(!state.players.filter(function(p){return p.id===clientId;})[0]) addPlayer(clientId,myName);
   }
@@ -531,6 +550,10 @@ function init(){
   },4000);
   setInterval(function(){ if(isHost&&state) broadcastState(); },7000);
 
+  var countBtns=document.querySelectorAll('#countRow .countbtn');
+  function paintCount(){countBtns.forEach(function(b){b.classList.toggle('selected',+b.getAttribute('data-count')===selectedCount);});}
+  countBtns.forEach(function(b){b.onclick=function(){selectedCount=+b.getAttribute('data-count');localStorage.setItem('ludo-count',String(selectedCount));paintCount();};});
+  paintCount();
   $('createBtn').onclick=function(){
     if(!readName()) return;
     var code=makeCode();
