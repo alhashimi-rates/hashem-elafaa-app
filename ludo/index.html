@@ -290,6 +290,21 @@ body.in-game .wrap{padding-left:0;padding-right:0}
 #game.playing #status2{display:none}
 #game.playing #status2.warn{display:block;position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:40;background:rgba(183,28,28,.92);border-radius:999px;padding:5px 12px;font-weight:800;white-space:nowrap}
 .quad .inner,.hexbase .inner{inset:18% 14%}.homelabel{height:26px;line-height:26px}
+
+/* أيقونة الكتابة زي أيقونة «تعديل» في صورة المستخدم: قلم مائل وشرطة منفصلة وخط تحت */
+.chatbadge svg,.footbtn svg{width:15px;height:15px;display:block;pointer-events:none}
+.pchip .chatbadge{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid #fff;color:#fff;opacity:1}
+.pchip .chatbadge.mine{background:linear-gradient(180deg,#ffb300,#fb8c00);color:#fff}
+.pdice .chatbadge{width:26px;height:26px;color:#fff}
+.pdice.right .chatbadge{inset-inline-end:auto;inset-inline-start:-7px}
+.footbtn{display:inline-flex;align-items:center;justify-content:center}
+.footbtn svg{width:22px;height:22px}
+/* سرعة وسلاسة: نرد وقطعة على محرك الشاشة نفسه */
+.pawn{transition:left .095s linear,top .095s linear;will-change:left,top,transform}
+.pawn.step-hop,.pawn.out-hop{animation:none}
+.trail{animation-duration:.38s;will-change:transform,opacity}
+.pdice.rolling .diceframe{animation:dicetumble .09s linear infinite;will-change:transform}
+.pdice .face .pip{will-change:opacity}
 </style>
 </head>
 <body>
@@ -351,7 +366,7 @@ body.in-game .wrap{padding-left:0;padding-right:0}
   <div id="gamefoot">
     <div class="footbtns">
       <button class="footbtn" id="leaveBtn" title="اخرج من الغرفة">↩</button>
-      <button class="footbtn" id="chatBtn" title="اكتب لأصحابك">✎</button>
+      <button class="footbtn" id="chatBtn" title="اكتب لأصحابك" aria-label="اكتب لأصحابك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><path d="M3.6 20.4 L15.9 8.1"/><path d="M18.7 5.3 L20.4 3.6"/><path d="M11.8 20.4 H20.4"/></svg></button>
     </div>
     <button id="rankingBtn">🏆 <b>الترتيب الحالي</b></button>
     <div class="footbtns end">
@@ -389,7 +404,7 @@ body.in-game .wrap{padding-left:0;padding-right:0}
 
 <script>
 'use strict';
-var LUDO_BUILD='2026-12-29-ludo-exact-chat';
+var LUDO_BUILD='2026-12-29-ludo-fast-icon';
 (function(){
   try{
     if(location.protocol.indexOf('http')!==0||!window.fetch)return;
@@ -647,7 +662,7 @@ function schedulePass(seat){
     var np=playerBySeat(state,state.turnSeat);
     state.msg='دور '+np.name;
     broadcastState();
-  },1600);
+  },900);
 }
 function doMove(me,pawnIdx){
   var moves=legalMoves(state,me.seat,state.dice);
@@ -655,7 +670,7 @@ function doMove(me,pawnIdx){
   if(!mv) return;
   var dice=state.dice;
   var steps=(mv.from===-1?1:Math.max(1,mv.to-mv.from));
-  state.busyUntil=Date.now()+steps*215+(mv.captures.length?620:90);
+  state.busyUntil=Date.now()+steps*110+(mv.captures.length?450:60);
   state.pawns[me.seat][pawnIdx]=mv.to;
   var ate=[];
   mv.captures.forEach(function(c){
@@ -720,7 +735,7 @@ function noiseBurst(dur,delay,vol){
 function playSound(name){
   if(!soundOn)return;
   try{
-    if(name==='roll'){for(var i=0;i<6;i++)noiseBurst(.05,i*.07,.16);tone(300,.08,'square',.42,.08,180);}
+    if(name==='roll'){for(var i=0;i<6;i++)noiseBurst(.04,i*.035,.16);tone(300,.08,'square',.42,.08,180);}
     else if(name==='move'){tone(520,.12,'sine',0,.16,760);}
     else if(name==='step'){tone(620,.07,'sine',0,.11,820);noiseBurst(.025,0,.05);}
     else if(name==='chat'){tone(1047,.1,'sine',0,.12);tone(1319,.13,'sine',.09,.12);}
@@ -769,7 +784,7 @@ function addTrail(seat,pos,idx){
   var xy=pawnXY(seat,pos,idx),d=document.createElement('div');
   d.className='trail';d.style.left=xy[0]+'%';d.style.top=xy[1]+'%';
   d.style.background=colorOf(seat).hex;$('board').appendChild(d);
-  setTimeout(function(){if(d.remove)d.remove();},780);
+  setTimeout(function(){if(d.remove)d.remove();},400);
 }
 function animateMoveSteps(seat,idx,from,to,done){
   var key=seat+'-'+idx,steps=[],pos;
@@ -777,25 +792,35 @@ function animateMoveSteps(seat,idx,from,to,done){
   else for(pos=from+1;pos<=to;pos++)steps.push(pos);
   if(!steps.length){delete visualPos[key];done();return;}
   visualPos[key]=from;renderPawns();
-  var i=0;
-  function next(){
+  var i=0,stepMs=from===-1?185:105,last=0;
+  function hop(el){
+    if(!el||!el.animate)return;
+    if(el._hopAnim)el._hopAnim.cancel();
+    el._hopAnim=el.animate([
+      {transform:'translate(-50%,-92%) scale(1)'},
+      {transform:'translate(-50%,'+(from===-1?'-165%':'-148%')+') scale('+(from===-1?'1.2':'1.13')+')',offset:.48},
+      {transform:'translate(-50%,-92%) scale(1)'}
+    ],{duration:stepMs,easing:'ease-in-out'});
+  }
+  function frame(now){
+    if(last&&now-last<stepMs){requestAnimationFrame(frame);return;}
+    last=now;
     if(i>=steps.length){delete visualPos[key];renderPawns();done();return;}
     var target=steps[i++];visualPos[key]=target;renderPawns();
-    var el=pawnEl(seat,idx);
-    if(el){el.classList.remove('step-hop','out-hop');void el.offsetWidth;el.classList.add(from===-1?'out-hop':'step-hop');}
+    hop(pawnEl(seat,idx));
     playSound('step');addTrail(seat,target,idx);
-    setTimeout(next,from===-1?340:215);
+    requestAnimationFrame(frame);
   }
-  setTimeout(next,35);
+  requestAnimationFrame(frame);
 }
 function animateEatenHome(seat,idx,from,done){
   var key=seat+'-'+idx;visualPos[key]=from;renderPawns();
   setTimeout(function(){
     visualPos[key]=-1;renderPawns();
     var el=pawnEl(seat,idx);
-    if(el){el.style.transition='left .55s ease-in,top .55s ease-in';el.classList.remove('eaten');void el.offsetWidth;el.classList.add('eaten');}
-    setTimeout(function(){delete visualPos[key];if(el)el.style.transition='';renderPawns();done();},590);
-  },80);
+    if(el){el.style.transition='left .34s ease-in,top .34s ease-in';el.classList.remove('eaten');void el.offsetWidth;el.classList.add('eaten');}
+    setTimeout(function(){delete visualPos[key];if(el)el.style.transition='';renderPawns();done();},370);
+  },40);
 }
 function prepareFx(cur){
   var prev=prevFx;prevFx=snapshotFx(cur);
@@ -815,8 +840,8 @@ function prepareFx(cur){
   var runners=info.moved.concat(info.out,info.homed);
   var totalSteps=runners.reduce(function(n,r){return n+(r.from===-1?1:Math.max(1,r.to-r.from));},0);
   if(runners.length||info.eaten.length){
-    animLockUntil=Math.max(animLockUntil,Date.now()+totalSteps*215+(info.eaten.length?720:120));
-    setTimeout(function(){render();},totalSteps*215+(info.eaten.length?760:160));
+    animLockUntil=Math.max(animLockUntil,Date.now()+totalSteps*110+(info.eaten.length?450:70));
+    setTimeout(function(){render();},totalSteps*110+(info.eaten.length?480:90));
   }
   runners.forEach(function(r){
     visualPos[r.seat+'-'+r.idx]=r.from;
@@ -828,7 +853,7 @@ function prepareFx(cur){
       playSound('capture');
       var xy=pawnXY(e.seat,e.from,e.idx);fxPop(xy[0],xy[1],'😈 أكلها!');
       var b=$('board');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');
-      setTimeout(function(){b.classList.remove('shake');},500);
+      setTimeout(function(){b.classList.remove('shake');},320);
       if(navigator.vibrate)navigator.vibrate([60,40,90]);
       animateEatenHome(e.seat,e.idx,e.from,done);
     });
@@ -838,9 +863,9 @@ function prepareFx(cur){
 function playFx(info){
   if(!info)return;
   var cur=info.cur,prev=info.prev;
-  if(info.rolled){playSound('roll');if(cur.dice===6)setTimeout(function(){playSound('six');},620);}
-  if(info.out.length&&!info.eaten.length){setTimeout(function(){playSound('out');},300);info.out.forEach(function(o){var xy=pawnXY(o.seat,0,o.idx);fxPop(xy[0],xy[1],'🎉 طلعت!');});}
-  else if(info.homed.length&&!info.eaten.length){setTimeout(function(){playSound('home');},Math.max(250,(info.homed[0].to-info.homed[0].from)*215));fxPop(50,50,'🎯 وصلت!');}
+  if(info.rolled){playSound('roll');if(cur.dice===6)setTimeout(function(){playSound('six');},400);}
+  if(info.out.length&&!info.eaten.length){setTimeout(function(){playSound('out');},190);info.out.forEach(function(o){var xy=pawnXY(o.seat,0,o.idx);fxPop(xy[0],xy[1],'🎉 طلعت!');});}
+  else if(info.homed.length&&!info.eaten.length){setTimeout(function(){playSound('home');},Math.max(250,(info.homed[0].to-info.homed[0].from)*110));fxPop(50,50,'🎯 وصلت!');}
   if(prev.phase!=='finished'&&cur.phase==='finished'){setTimeout(function(){playSound('win');confetti();fxPop(50,41,'🏆 فاز!');},Math.max(300,animLockUntil-Date.now()));}
   var me=myPlayer();
   if(cur.phase==='playing'&&me&&prev.turnSeat!==cur.turnSeat&&cur.turnSeat===me.seat&&!info.eaten.length)
@@ -851,25 +876,44 @@ function paintDiceFace(face,value){
   if(!face)return;
   value=value||6;
   var spots={1:[[50,50]],2:[[28,28],[72,72]],3:[[25,25],[50,50],[75,75]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[25,25],[75,25],[50,50],[25,75],[75,75]],6:[[28,22],[72,22],[28,50],[72,50],[28,78],[72,78]]};
-  face.innerHTML=spots[value].map(function(xy){return '<span class="pip'+(value===1?' red':'')+'" style="left:'+xy[0]+'%;top:'+xy[1]+'%"></span>';}).join('');
+  var pips=face._pips;
+  if(!pips){
+    face.innerHTML='';pips=face._pips=[];
+    for(var i=0;i<6;i++){var sp=document.createElement('span');sp.className='pip';face.appendChild(sp);pips.push(sp);}
+  }
+  var pts=spots[value];
+  for(var j=0;j<6;j++){
+    var pip=pips[j];
+    if(j<pts.length){
+      pip.style.display='';
+      pip.style.left=pts[j][0]+'%';pip.style.top=pts[j][1]+'%';
+      pip.classList.toggle('red',value===1);
+    }else pip.style.display='none';
+  }
 }
 function startDiceAnim(seat,value){
   if(diceAnim&&diceAnim.seat===seat&&diceAnim.value===value)return;
-  diceAnim={seat:seat,value:value,until:Date.now()+620};
-  var tick=function(){
+  var start=performance.now(),lastFace=-99,lastVal=0;
+  diceAnim={seat:seat,value:value,until:start+380};
+  var pd=$('pdice'+seat),face=pd?pd.querySelector('.face'):null,big=$('dice');
+  if(pd)pd.classList.add('rolling');
+  var tick=function(now){
     if(!diceAnim||diceAnim.seat!==seat)return;
-    var pd=$('pdice'+seat),face=pd?pd.querySelector('.face'):null;
-    if(Date.now()>=diceAnim.until){
+    if(now-start>=380){
       if(pd)pd.classList.remove('rolling');
-      paintDiceFace(face,value);paintDiceFace($('dice'),value);
+      paintDiceFace(face,value);paintDiceFace(big,value);
       diceAnim=null;render();return;
     }
-    if(pd)pd.classList.add('rolling');
-    var v=1+Math.floor(Math.random()*6);
-    paintDiceFace(face,v);paintDiceFace($('dice'),v);
-    setTimeout(tick,72);
+    if(now-lastFace>=30){
+      lastFace=now;
+      var v=1+Math.floor(Math.random()*6);
+      if(v===lastVal)v=v%6+1;
+      lastVal=v;
+      paintDiceFace(face,v);paintDiceFace(big,v);
+    }
+    requestAnimationFrame(tick);
   };
-  tick();
+  requestAnimationFrame(tick);
 }
 function showChat(from,text){
   text=String(text||'').trim().slice(0,80);if(!text||!state)return;
@@ -1195,7 +1239,7 @@ function buildDiceRows(mode){
     layout[ri].forEach(function(seat,ci){
       var d=document.createElement('div');
       d.className='pdice '+(ci===0?'left':'right');d.id='pdice'+seat;
-      var avatar='<span class="avatarcard"><span class="avatar"></span><span class="micbadge" id="micbadge'+seat+'">🔇</span><button type="button" class="chatbadge" id="chatbadge'+seat+'" title="اكتب لأصحابك">✎</button></span>';
+      var avatar='<span class="avatarcard"><span class="avatar"></span><span class="micbadge" id="micbadge'+seat+'">🔇</span><button type="button" class="chatbadge" id="chatbadge'+seat+'" title="اكتب لأصحابك" aria-label="اكتب لأصحابك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><path d="M3.6 20.4 L15.9 8.1"/><path d="M18.7 5.3 L20.4 3.6"/><path d="M11.8 20.4 H20.4"/></svg></button></span>';
       var dice='<span class="diceframe"><span class="face"></span></span>';
       d.innerHTML='<span class="medal">🏅 0</span><span class="arrow"></span>'+(ci===0?avatar+dice:dice+avatar)+'<span class="pname"></span><span class="chatbubble" id="chatbubble'+seat+'"></span>';
       (function(st){
@@ -1232,7 +1276,7 @@ function render(){
     else{dot=document.createElement('span');dot.className='dot';dot.style.background=colorOf(p.seat).hex;}
     var nm=document.createElement('span'); nm.textContent=p.name+(p.id===clientId?' (إنت)':'')+(p.id===state.hostId?' 👑':'');
     var mb=document.createElement('span'); mb.className='micbadge'+(p.micOn?' on':''); mb.id='chipmic-'+p.id; mb.textContent=p.micOn?'🎤':'🔇';
-    var cb=document.createElement('span'); cb.className='chatbadge'+(p.id===clientId?' mine':''); cb.textContent='✎'; cb.title='اكتب لأصحابك';
+    var cb=document.createElement('span'); cb.className='chatbadge'+(p.id===clientId?' mine':''); cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><path d="M3.6 20.4 L15.9 8.1"/><path d="M18.7 5.3 L20.4 3.6"/><path d="M11.8 20.4 H20.4"/></svg>'; cb.title='اكتب لأصحابك';
     if(p.id===clientId)cb.onclick=openChat;
     chip.appendChild(dot); chip.appendChild(nm); chip.appendChild(mb); chip.appendChild(cb);
     var chat=chatById[p.id];
