@@ -67,6 +67,9 @@ button{font-family:inherit;cursor:pointer;border:0;border-radius:12px;font-weigh
 #err{display:none;background:#b71c1c;border-radius:12px;padding:12px;text-align:center;font-weight:700;margin-bottom:12px}
 .roomcode{text-align:center;font-size:17px}
 .roomcode b{font-size:34px;letter-spacing:6px;direction:ltr;display:inline-block;background:#fff;color:#222;border-radius:12px;padding:2px 18px;margin:6px 0}
+#codeCopyBtn{background:none;border:none;cursor:pointer;font:inherit;padding:0}
+#codeCopyLabel{display:inline-block;background:#1565c0;color:#fff;border-radius:12px;padding:11px 14px;font-size:17px;font-weight:800;vertical-align:middle;margin:6px 0}
+#codeCopyBtn.copied #codeCopyLabel{background:#2e7d32}
 .players{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
 .pchip{display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.35);border-radius:999px;padding:6px 13px 6px 10px;font-weight:700;border:2px solid transparent}
 .pchip.turn{border-color:#ffd54f;box-shadow:0 0 12px #ffd54f}
@@ -409,7 +412,7 @@ body.in-game .wrap{min-height:100dvh;display:flex;flex-direction:column}
 
 <div id="game" class="hidden">
   <div class="card roomcode">
-    كود الغرفة<br><b id="roomCode">------</b>
+    كود الغرفة<br><button type="button" id="codeCopyBtn" title="انسخ الكود"><b id="roomCode">------</b> <span id="codeCopyLabel">📋 انسخ الكود</span></button>
     <div class="row shareRow">
       <button class="small" id="copyBtn">📋 انسخ رابط الدعوة</button>
       <button class="small wa" id="waBtn">💬 ابعت واتساب</button>
@@ -492,7 +495,7 @@ var SESS=(function(){var mem={};
     set:function(k,v){mem[k]=String(v);var l=ss();try{if(l)l.setItem(k,String(v));}catch(e){}}
   };
 })();
-var LUDO_BUILD='2026-12-29-ludo-box-voices';
+var LUDO_BUILD='2026-12-29-ludo-mic-permission-copy-code';
 (function(){
   try{
     if(location.protocol.indexOf('http')!==0||!window.fetch)return;
@@ -1594,24 +1597,66 @@ function setMic(on){
   $('msg').textContent=on?(st==='connecting'?'⏳ المايك بيوصل بأصحابك…':'🎤 المايك شغال، كل اللي في الغرفة سامعينك'):'🔇 المايك مكتوم';
   startSpeakWatch();
 }
-function micHelpText(errName){
+function inAppBrowser(){
+  var ua=navigator.userAgent||'';
+  return /WhatsApp|FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)/i.test(ua);
+}
+function micDeniedSteps(){
+  return 'إذن المايك مقفول على الموقع ده ومحفوظ، عشان كده طلب «سماح» مش بيطلع. افتحه كده:\n'+
+    '1) دوس علامة القفل 🔒 اللي جنب رابط الموقع فوق.\n'+
+    '2) دوس «الأذونات» وخلّي «الميكروفون» على «سماح».\n'+
+    '3) ارجع هنا ودوس زر المايك الأحمر تاني، هيشتغل على طول.\n'+
+    'لو ما لقيتش الأذونات: دوس ⋮ فوق ← الإعدادات ← إعدادات المواقع ← الميكروفون ← اسمح للموقع.\n'+
+    'ولو لسه مقفول: إعدادات التليفون ← التطبيقات ← Chrome ← الأذونات ← الميكروفون ← سماح.';
+}
+function micHelpText(errName,permState){
   var base='🎤 المايك مش شغال';
   if(errName==='NotFoundError'||errName==='DevicesNotFoundError')
     return base+': التليفون مش لاقي مايك. تأكد إن مفيش سماعة أو مكالمة واخدة المايك، ودوس زر المايك تاني.';
   if(errName==='NotReadableError'||errName==='TrackStartError')
     return base+': المايك مشغول في تطبيق تاني. اقفل أي مكالمة أو تسجيل شغال، وبعدين دوس زر المايك تاني.';
-  return base+' — إذن المايك اترفض أو متصفح واتساب مانعه.\n'+
-    'اعمل كده: 1) دوس ⋮ فوق واختار «فتح في المتصفح» (Open in browser).\n'+
-    '2) ادخل بنفس اسمك وكود الغرفة ده، مكانك وصورتك هيرجعوا.\n'+
-    '3) دوس زر المايك واختار «سماح» (Allow).\n'+
-    'صاحب الغرفة: اعمل الغرفة من المتصفح نفسه وابعت الكود من هناك.';
+  if(errName==='UnsupportedError')
+    return base+': المتصفح ده مش بيدعم المايك. افتح الرابط في متصفح Chrome ودوس زر المايك واختار «سماح».';
+  if(inAppBrowser())
+    return base+' — متصفح واتساب مانع المايك.\n'+
+      'اعمل كده: 1) دوس ⋮ فوق واختار «فتح في المتصفح» (Open in browser).\n'+
+      '2) ادخل بنفس اسمك وكود الغرفة ده، مكانك وصورتك هيرجعوا.\n'+
+      '3) دوس زر المايك واختار «سماح» (Allow).\n'+
+      'صاحب الغرفة: اعمل الغرفة من المتصفح نفسه وابعت الكود من هناك.';
+  if(permState==='denied')
+    return base+' — '+micDeniedSteps();
+  return base+' — إذن المايك ما اتسمحش. دوس زر المايك الأحمر تاني، ولما يطلع طلب الإذن اختار «سماح» (Allow).\n'+
+    'لو دوست ومفيش طلب طلع خالص، يبقى الإذن مقفول ومحفوظ:\n'+micDeniedSteps();
+}
+function micPermState(){
+  try{
+    if(navigator.permissions&&navigator.permissions.query)
+      return navigator.permissions.query({name:'microphone'}).then(function(r){return r.state;}).catch(function(){return '';});
+  }catch(e){}
+  return Promise.resolve('');
+}
+var micPermWatch=false;
+function watchMicPermission(){
+  if(micPermWatch)return;micPermWatch=true;
+  try{
+    if(navigator.permissions&&navigator.permissions.query)
+      navigator.permissions.query({name:'microphone'}).then(function(r){
+        r.onchange=function(){
+          if(r.state==='granted'&&micLocalState==='error'){
+            micLocalState='off';showErr('');paintMicBtn();
+            $('msg').textContent='✅ إذن المايك اتسمح، دوس زر المايك يشتغل على طول 🎤';
+          }
+        };
+      }).catch(function(){});
+  }catch(e){}
 }
 function toggleMic(){
   if(localMode){$('msg').textContent='المايك للعب مع أصحاب بعيد بس، هنا كلكم على نفس التليفون 📱';return;}
   ensureAudio();unlockRemoteAudios();
+  watchMicPermission();
   if(!window.RTCPeerConnection||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     micLocalState='error';lastSentMicState='';
-    showErr(micHelpText('NotAllowedError'));
+    showErr(micHelpText(inAppBrowser()?'NotAllowedError':'UnsupportedError'));
     sendIntent('mic',{on:false,micState:'error'});lastSentMicState='error';
     paintMicBtn();return;
   }
@@ -1620,13 +1665,12 @@ function toggleMic(){
   }
   micStream=null;micLocalState='asking';lastSentMicState='';paintMicBtn();
   sendIntent('mic',{on:false,micState:'connecting'});lastSentMicState='connecting';
-  var constraints={audio:{echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true}},video:false};
-  navigator.mediaDevices.getUserMedia(constraints).catch(function(err){
-    if(err&&(err.name==='OverconstrainedError'||err.name==='NotReadableError'))
-      return navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    throw err;
-  }).then(function(stream){
+  /* أبسط طلب مايك الأول عشان يشتغل على أي تليفون، والتحسينات بعد ما يشتغل */
+  navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(function(stream){
     micStream=stream;
+    stream.getAudioTracks().forEach(function(t){
+      if(t.applyConstraints)t.applyConstraints({echoCancellation:true,noiseSuppression:true,autoGainControl:true}).catch(function(){});
+    });
     stream.getTracks().forEach(function(t){
       t.onended=function(){if(micOn){micLocalState='error';paintMicBtn();showErr(micHelpText('NotReadableError'));}};
     });
@@ -1636,7 +1680,7 @@ function toggleMic(){
     showErr('');setMic(true);
   }).catch(function(err){
     micOn=false;micLocalState='error';lastSentMicState='';
-    showErr(micHelpText(err&&err.name));
+    micPermState().then(function(st){showErr(micHelpText(err&&err.name,st));});
     sendIntent('mic',{on:false,micState:'error'});lastSentMicState='error';
     paintMicBtn();
   });
@@ -2109,10 +2153,32 @@ function init(){
     }
   });
   $('leaveBtn').onclick=function(){location.href=location.pathname;};
+  function copyText(text,done){
+    function fallback(){
+      try{
+        var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.focus();ta.select();
+        var ok=document.execCommand('copy');document.body.removeChild(ta);
+        if(ok){done();return;}
+      }catch(e){}
+      prompt('انسخ:',text);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    else fallback();
+  }
+  $('codeCopyBtn').onclick=function(){
+    if(!roomCode)return;
+    copyText(roomCode,function(){
+      var btn=$('codeCopyBtn'),lab=$('codeCopyLabel');
+      btn.classList.add('copied');lab.textContent='✅ اتنسخ الكود';
+      $('msg').textContent='اتنسخ كود الغرفة ✅ ابعته لأصحابك';
+      setTimeout(function(){btn.classList.remove('copied');lab.textContent='📋 انسخ الكود';},2000);
+    });
+  };
   $('copyBtn').onclick=function(){
     var link=roomLink();
-    if(navigator.clipboard) navigator.clipboard.writeText(link).then(function(){$('msg').textContent='اتنسخ رابط الدعوة ✅ ابعته لأصحابك';});
-    else prompt('انسخ الرابط:',link);
+    copyText(link,function(){$('msg').textContent='اتنسخ رابط الدعوة ✅ ابعته لأصحابك';});
   };
   $('waBtn').onclick=function(){
     var text='تعالى نلعب لودو 🎲 ادخل من الرابط ده على طول من غير تحميل، كود الغرفة '+roomCode+'\n'+roomLink();
