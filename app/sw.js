@@ -242,3 +242,5 @@ self.addEventListener('message', (event) => {
 // 1.0.92 downloaded surahs saved in-app and play offline
 // 1.0.112 APK rebuild with final app-v112 shell
 // 1.0.113 verse card backgrounds: 77 images
+
+// 1.0.113 APK rebuild with final app-v113 shell and verse-bg list
