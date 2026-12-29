@@ -246,3 +246,5 @@ self.addEventListener('message', (event) => {
 // 1.0.114 APK rebuild with final app-v114 shell and verse-bg list
 
 // 1.0.114 exit message from home: character sign, 80 rotating verses/wisdom, share/rate/exit
+
+/* 1.0.114 final shell rebuild */
