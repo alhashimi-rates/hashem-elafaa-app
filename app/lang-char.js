@@ -20,6 +20,199 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
   var backCurrent = null, backSetter = null, backStack = [];
   var overlayDepth = 0, suppressPop = 0, pendingReplace = null;
   var lastBackAt = 0, overlayCheckTimer = 0;
+
+  /* ---- Exit message from home (1.0.114) ----
+     A guard entry sits above home only. Deep screens keep their own
+     entries exactly as in 1.0.112: one swipe still lands one step toward
+     home. Only the swipe that would leave home opens this message. */
+  var EXIT_ITEMS = [{"t":"﴿فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ﴾","s":"سورة البقرة · الآية 152"},{"t":"﴿وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِ ۖ فَلْيَسْتَجِيبُوا۟ لِى وَلْيُؤْمِنُوا۟ بِى لَعَلَّهُمْ يَرْشُدُونَ﴾","s":"سورة البقرة · الآية 186"},{"t":"﴿لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ﴾","s":"سورة البقرة · الآية 286"},{"t":"﴿وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ﴾","s":"سورة آل عمران · الآية 139"},{"t":"﴿إِن يَنصُرْكُمُ ٱللَّهُ فَلَا غَالِبَ لَكُمْ ۖ وَإِن يَخْذُلْكُمْ فَمَن ذَا ٱلَّذِى يَنصُرُكُم مِّنۢ بَعْدِهِۦ ۗ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ﴾","s":"سورة آل عمران · الآية 160"},{"t":"﴿وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِى لَشَدِيدٌۭ﴾","s":"سورة إبراهيم · الآية 7"},{"t":"﴿وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ ۚ إِنَّ ٱلَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِى سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ﴾","s":"سورة غافر · الآية 60"},{"t":"﴿وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ ۚ وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ ۚ إِنَّ ٱللَّهَ بَٰلِغُ أَمْرِهِۦ ۚ قَدْ جَعَلَ ٱللَّهُ لِكُلِّ شَىْءٍۢ قَدْرًۭا﴾","s":"سورة الطلاق · الآية 3"},{"t":"﴿فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا﴾","s":"سورة الشرح · الآية 5"},{"t":"﴿إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا﴾","s":"سورة الشرح · الآية 6"},{"t":"﴿ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ﴾","s":"سورة الرعد · الآية 28"},{"t":"﴿۞ قُلْ يَٰعِبَادِىَ ٱلَّذِينَ أَسْرَفُوا۟ عَلَىٰٓ أَنفُسِهِمْ لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا ۚ إِنَّهُۥ هُوَ ٱلْغَفُورُ ٱلرَّحِيمُ﴾","s":"سورة الزمر · الآية 53"},{"t":"﴿وَٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى ٱلْخَٰشِعِينَ﴾","s":"سورة البقرة · الآية 45"},{"t":"﴿يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱصْبِرُوا۟ وَصَابِرُوا۟ وَرَابِطُوا۟ وَٱتَّقُوا۟ ٱللَّهَ لَعَلَّكُمْ تُفْلِحُونَ﴾","s":"سورة آل عمران · الآية 200"},{"t":"﴿وَأَطِيعُوا۟ ٱللَّهَ وَرَسُولَهُۥ وَلَا تَنَٰزَعُوا۟ فَتَفْشَلُوا۟ وَتَذْهَبَ رِيحُكُمْ ۖ وَٱصْبِرُوٓا۟ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ﴾","s":"سورة الأنفال · الآية 46"},{"t":"﴿مَنْ عَمِلَ صَٰلِحًۭا مِّن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌۭ فَلَنُحْيِيَنَّهُۥ حَيَوٰةًۭ طَيِّبَةًۭ ۖ وَلَنَجْزِيَنَّهُمْ أَجْرَهُم بِأَحْسَنِ مَا كَانُوا۟ يَعْمَلُونَ﴾","s":"سورة النحل · الآية 97"},{"t":"﴿وَٱلَّذِينَ جَٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ﴾","s":"سورة العنكبوت · الآية 69"},{"t":"﴿هُوَ ٱلَّذِى خَلَقَ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ فِى سِتَّةِ أَيَّامٍۢ ثُمَّ ٱسْتَوَىٰ عَلَى ٱلْعَرْشِ ۚ يَعْلَمُ مَا يَلِجُ فِى ٱلْأَرْضِ وَمَا يَخْرُجُ مِنْهَا وَمَا يَنزِلُ مِنَ ٱلسَّمَآءِ وَمَا يَعْرُجُ فِيهَا ۖ وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ ۚ وَٱللَّهُ بِمَا تَعْمَلُونَ بَصِيرٌۭ﴾","s":"سورة الحديد · الآية 4"},{"t":"﴿يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ﴾","s":"سورة البقرة · الآية 153"},{"t":"﴿ٱلَّذِينَ قَالَ لَهُمُ ٱلنَّاسُ إِنَّ ٱلنَّاسَ قَدْ جَمَعُوا۟ لَكُمْ فَٱخْشَوْهُمْ فَزَادَهُمْ إِيمَٰنًۭا وَقَالُوا۟ حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ﴾","s":"سورة آل عمران · الآية 173"},{"t":"﴿قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا هُوَ مَوْلَىٰنَا ۚ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ﴾","s":"سورة التوبة · الآية 51"},{"t":"﴿قَالَ يَٰقَوْمِ أَرَءَيْتُمْ إِن كُنتُ عَلَىٰ بَيِّنَةٍۢ مِّن رَّبِّى وَرَزَقَنِى مِنْهُ رِزْقًا حَسَنًۭا ۚ وَمَآ أُرِيدُ أَنْ أُخَالِفَكُمْ إِلَىٰ مَآ أَنْهَىٰكُمْ عَنْهُ ۚ إِنْ أُرِيدُ إِلَّا ٱلْإِصْلَٰحَ مَا ٱسْتَطَعْتُ ۚ وَمَا تَوْفِيقِىٓ إِلَّا بِٱللَّهِ ۚ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ﴾","s":"سورة هود · الآية 88"},{"t":"﴿يَٰبَنِىَّ ٱذْهَبُوا۟ فَتَحَسَّسُوا۟ مِن يُوسُفَ وَأَخِيهِ وَلَا تَا۟يْـَٔسُوا۟ مِن رَّوْحِ ٱللَّهِ ۖ إِنَّهُۥ لَا يَا۟يْـَٔسُ مِن رَّوْحِ ٱللَّهِ إِلَّا ٱلْقَوْمُ ٱلْكَٰفِرُونَ﴾","s":"سورة يوسف · الآية 87"},{"t":"﴿قَالَ وَمَن يَقْنَطُ مِن رَّحْمَةِ رَبِّهِۦٓ إِلَّا ٱلضَّآلُّونَ﴾","s":"سورة الحجر · الآية 56"},{"t":"﴿وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَٰضِبًۭا فَظَنَّ أَن لَّن نَّقْدِرَ عَلَيْهِ فَنَادَىٰ فِى ٱلظُّلُمَٰتِ أَن لَّآ إِلَٰهَ إِلَّآ أَنتَ سُبْحَٰنَكَ إِنِّى كُنتُ مِنَ ٱلظَّٰلِمِينَ﴾","s":"سورة الأنبياء · الآية 87"},{"t":"﴿فَسَقَىٰ لَهُمَا ثُمَّ تَوَلَّىٰٓ إِلَى ٱلظِّلِّ فَقَالَ رَبِّ إِنِّى لِمَآ أَنزَلْتَ إِلَىَّ مِنْ خَيْرٍۢ فَقِيرٌۭ﴾","s":"سورة القصص · الآية 24"},{"t":"﴿سُبْحَٰنَ رَبِّكَ رَبِّ ٱلْعِزَّةِ عَمَّا يَصِفُونَ﴾","s":"سورة الصافات · الآية 180"},{"t":"﴿فَبِأَىِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ﴾","s":"سورة الرحمن · الآية 13"},{"t":"﴿وَلَلْءَاخِرَةُ خَيْرٌۭ لَّكَ مِنَ ٱلْأُولَىٰ﴾","s":"سورة الضحى · الآية 4"},{"t":"﴿وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰٓ﴾","s":"سورة الضحى · الآية 5"},{"t":"﴿فَإِذَا فَرَغْتَ فَٱنصَبْ﴾","s":"سورة الشرح · الآية 7"},{"t":"﴿وَإِلَىٰ رَبِّكَ فَٱرْغَب﴾","s":"سورة الشرح · الآية 8"},{"t":"﴿فَإِذَا بَلَغْنَ أَجَلَهُنَّ فَأَمْسِكُوهُنَّ بِمَعْرُوفٍ أَوْ فَارِقُوهُنَّ بِمَعْرُوفٍۢ وَأَشْهِدُوا۟ ذَوَىْ عَدْلٍۢ مِّنكُمْ وَأَقِيمُوا۟ ٱلشَّهَٰدَةَ لِلَّهِ ۚ ذَٰلِكُمْ يُوعَظُ بِهِۦ مَن كَانَ يُؤْمِنُ بِٱللَّهِ وَٱلْيَوْمِ ٱلْءَاخِرِ ۚ وَمَن يَتَّقِ ٱللَّهَ يَجْعَل لَّهُۥ مَخْرَجًۭا﴾","s":"سورة الطلاق · الآية 2"},{"t":"﴿وَمِنْهُم مَّن يَقُولُ رَبَّنَآ ءَاتِنَا فِى ٱلدُّنْيَا حَسَنَةًۭ وَفِى ٱلْءَاخِرَةِ حَسَنَةًۭ وَقِنَا عَذَابَ ٱلنَّارِ﴾","s":"سورة البقرة · الآية 201"},{"t":"﴿رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ ٱلْوَهَّابُ﴾","s":"سورة آل عمران · الآية 8"},{"t":"﴿رَبِّ ٱجْعَلْنِى مُقِيمَ ٱلصَّلَوٰةِ وَمِن ذُرِّيَّتِى ۚ رَبَّنَا وَتَقَبَّلْ دُعَآءِ﴾","s":"سورة إبراهيم · الآية 40"},{"t":"﴿فَتَعَٰلَى ٱللَّهُ ٱلْمَلِكُ ٱلْحَقُّ ۗ وَلَا تَعْجَلْ بِٱلْقُرْءَانِ مِن قَبْلِ أَن يُقْضَىٰٓ إِلَيْكَ وَحْيُهُۥ ۖ وَقُل رَّبِّ زِدْنِى عِلْمًۭا﴾","s":"سورة طه · الآية 114"},{"t":"﴿وَقُل رَّبِّ ٱغْفِرْ وَٱرْحَمْ وَأَنتَ خَيْرُ ٱلرَّٰحِمِينَ﴾","s":"سورة المؤمنون · الآية 118"},{"t":"﴿وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبْ لَنَا مِنْ أَزْوَٰجِنَا وَذُرِّيَّٰتِنَا قُرَّةَ أَعْيُنٍۢ وَٱجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا﴾","s":"سورة الفرقان · الآية 74"},{"t":"﴿فَسَتَذْكُرُونَ مَآ أَقُولُ لَكُمْ ۚ وَأُفَوِّضُ أَمْرِىٓ إِلَى ٱللَّهِ ۚ إِنَّ ٱللَّهَ بَصِيرٌۢ بِٱلْعِبَادِ﴾","s":"سورة غافر · الآية 44"},{"t":"يا رب استودعناك أحلامنا وأمنياتنا، فاجعلها واقعاً يسر قلوبنا.","s":""},{"t":"الصبر مفتاح الفرج، ومن صبر ظفر.","s":""},{"t":"من توكل على الله كفاه، ومن استعان به أعانه.","s":""},{"t":"اجعل قلبك معلقًا بالله، تجد الطمأنينة في كل حال.","s":""},{"t":"ما خاب من قال: يا رب.","s":""},{"t":"الرضا بالقضاء باب من أبواب السعادة.","s":""},{"t":"ازرع الخير حيثما كنت، فحصاده يأتيك ولو بعد حين.","s":""},{"t":"الكلمة الطيبة صدقة، والابتسامة في وجه أخيك صدقة.","s":""},{"t":"لا تؤجل عمل اليوم إلى الغد، فالوقت لا يعود.","s":""},{"t":"من راقب الله في السر والعلن، حفظه الله في كل مكان.","s":""},{"t":"الدنيا ممر لا مقر، فخذ منها زادك للآخرة.","s":""},{"t":"خير الناس أنفعهم للناس.","s":""},{"t":"العلم نور، والجهل ظلمة، فاطلب النور ما حييت.","s":""},{"t":"من كثر ذكره لله، اطمأن قلبه وسكنت روحه.","s":""},{"t":"لا تحزن على ما فات، فما عند الله خير وأبقى.","s":""},{"t":"اجعل نيتك لله في كل عمل، يبارك الله لك فيه.","s":""},{"t":"الصدق منجاة، والكذب مهلكة.","s":""},{"t":"من حفر حفرة لأخيه وقع فيها.","s":""},{"t":"القناعة كنز لا يفنى.","s":""},{"t":"اتق الله حيثما كنت، وأتبع السيئة الحسنة تمحها.","s":""},{"t":"من ترك شيئًا لله، عوضه الله خيرًا منه.","s":""},{"t":"القلب إذا صلح صلح الجسد كله.","s":""},{"t":"لا تستصغر معروفًا، فرب عمل صغير عظّمته النية.","s":""},{"t":"من أصلح سريرته، أصلح الله علانيته.","s":""},{"t":"الدنيا ساعة، فاجعلها طاعة.","s":""},{"t":"من عرف قدر نفسه، لم يهنه كلام الناس.","s":""},{"t":"اصحب من يذكّرك بالله إذا نسيت، ويعينك إذا ذكرت.","s":""},{"t":"العفو عند المقدرة من شيم الكرام.","s":""},{"t":"من كتم غيظه وهو قادر على إنفاذه، ملأ الله قلبه رضًا.","s":""},{"t":"بر الوالدين باب من أبواب الجنة.","s":""},{"t":"صلة الرحم تزيد في الرزق وتطيل في العمر.","s":""},{"t":"من حسن إسلام المرء تركه ما لا يعنيه.","s":""},{"t":"المؤمن للمؤمن كالبنيان يشد بعضه بعضًا.","s":""},{"t":"لا يزال لسانك رطبًا من ذكر الله.","s":""},{"t":"من قرأ القرآن وتدبره، وجد فيه شفاء لقلبه.","s":""},{"t":"اجعل لك خبيئة من عمل صالح لا يعلمها إلا الله.","s":""},{"t":"ما نقص مال من صدقة.","s":""},{"t":"الدعاء سلاح المؤمن، فلا تتركه في رخاء ولا شدة.","s":""},{"t":"من أراد الدنيا فعليه بالقرآن، ومن أراد الآخرة فعليه بالقرآن.","s":""},{"t":"استودع الله دينك وأمانتك وخواتيم عملك، فهو خير حافظًا وهو أرحم الراحمين.","s":""}];
+  var exitGuardArmed = false, exitDialogOpen = false, exitLeaving = false, pendingArmExit = false;
+  function atHomeEntry() {
+    try {
+      var hs = history.state;
+      return !!(hs && hs.__alNav === 112 && hs.key === "home" && hs.depth === 0 && !hs.overlay);
+    } catch (e) { return false; }
+  }
+  function pushExitGuard(allowOverlay) {
+    if (exitLeaving || exitDialogOpen || exitGuardArmed || !backCurrent ||
+        backCurrent.kind !== "home" || backStack.length || !atHomeEntry()) return false;
+    if (!allowOverlay && overlayCount() > 0) return false;
+    try {
+      history.pushState(navState(backCurrent, 0, true, true), "", "#/");
+      exitGuardArmed = true;
+      return true;
+    } catch (e) { return false; }
+  }
+  function nextExitItem() {
+    var idx = 0;
+    try {
+      var raw = localStorage.getItem("al-hashemi-exit-next");
+      idx = raw === null ? Math.floor(Math.random() * EXIT_ITEMS.length) : (parseInt(raw, 10) || 0);
+      localStorage.setItem("al-hashemi-exit-next", String((idx + 1) % EXIT_ITEMS.length));
+    } catch (e) { idx = Math.floor(Math.random() * EXIT_ITEMS.length); }
+    return EXIT_ITEMS[((idx % EXIT_ITEMS.length) + EXIT_ITEMS.length) % EXIT_ITEMS.length];
+  }
+  function exitToast(root, text) {
+    var t = root.querySelector("[data-exit-toast]");
+    if (!t) return;
+    t.textContent = text;
+    t.style.display = "block";
+    setTimeout(function () { t.style.display = "none"; }, 2600);
+  }
+  function closeExitDialog(rearm) {
+    var root = document.getElementById("al-exit-root");
+    if (root) {
+      if (root.__alExitTimer) clearInterval(root.__alExitTimer);
+      root.remove();
+    }
+    exitDialogOpen = false;
+    if (rearm !== false) pushExitGuard();
+  }
+  function showExitDialog() {
+    if (exitDialogOpen || exitLeaving || !document.body) return;
+    exitDialogOpen = true;
+    if (!document.getElementById("al-exit-css")) {
+      var st = document.createElement("style");
+      st.id = "al-exit-css";
+      st.textContent = "@keyframes alExitBob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}" +
+        "@keyframes alExitSign{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.8deg)}}" +
+        "@keyframes alExitPop{from{transform:scale(.94);opacity:.4}to{transform:scale(1);opacity:1}}" +
+        "[data-exit-char]{animation:alExitBob 1.8s ease-in-out infinite}" +
+        "[data-exit-sign]{animation:alExitSign 2.6s ease-in-out infinite;transform-origin:50% 0}" +
+        "[data-exit-card]{animation:alExitPop .22s ease-out}";
+      document.head.appendChild(st);
+    }
+    var item = nextExitItem();
+    var root = document.createElement("div");
+    root.id = "al-exit-root";
+    root.setAttribute("dir", "rtl");
+    root.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:inherit";
+    root.innerHTML =
+      '<div data-exit-card role="dialog" aria-modal="true" aria-label="هل تريد الخروج من التطبيق" style="position:relative;width:100%;max-width:430px;max-height:94dvh;overflow-y:auto;background-color:rgb(255,255,255);border-radius:4px;box-shadow:0 14px 44px rgba(0,0,0,.38);padding:16px 18px 20px;box-sizing:border-box;text-align:center">' +
+        '<button type="button" data-exit-close aria-label="إغلاق رسالة الخروج" style="position:absolute;top:10px;right:12px;width:34px;height:34px;border:2px solid #ef9a9a;border-radius:50%;background-color:rgb(255,255,255);color:#e57373;font-size:20px;font-weight:900;line-height:1;cursor:pointer;padding:0">×</button>' +
+        '<div style="display:flex;align-items:center;gap:10px;margin:8px 0 4px">' +
+          '<button type="button" data-exit-char aria-label="شخصية الهاشمي تودعكم" style="width:92px;height:98px;border-radius:50%;border:3px solid #c9a227;flex:0 0 auto;cursor:pointer;padding:0;background-color:#3a2410;background-size:300% 200%;background-position:50% 100%;box-shadow:0 6px 18px rgba(138,90,0,.30);font-size:42px"></button>' +
+          '<button type="button" data-exit-sign data-no-i18n="1" style="flex:1;min-width:0;background-color:rgb(255,248,236);border:2.5px solid #96600a;border-radius:16px;box-shadow:0 4px 12px rgba(120,85,20,.20);font-family:inherit;font-size:16px;font-weight:900;color:#5d3d05;line-height:1.75;padding:10px 12px;cursor:pointer;text-align:center">تطبيق ꧁ الهاشمي ꧂ يودعكم بالسلامه ومنتظرينكم في اي وقت تقبل الله منكو صالح الاعمال  في رعاية الله وحفظه ♥🤲</button>' +
+        '</div>' +
+        '<div style="color:#35a7bd;font-size:24px;font-weight:900;line-height:1.5;margin:8px 0 12px">هل تريد الخروج من التطبيق 👀</div>' +
+        '<div data-no-i18n="1" style="border:1.5px solid #bdbdbd;background-color:rgb(255,255,255);padding:14px 12px;margin-bottom:16px">' +
+          '<div data-exit-quote style="color:#111;font-size:19px;font-weight:900;line-height:1.9"></div>' +
+          '<div data-exit-source style="color:#35a7bd;font-size:14px;font-weight:800;margin-top:6px"></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px;justify-content:center;margin-bottom:14px">' +
+          '<button type="button" data-exit-share style="flex:1;max-width:170px;border:0;background:#ffb74d;color:#fff;font-family:inherit;font-size:19px;font-weight:900;padding:14px 8px;cursor:pointer;box-shadow:0 3px 10px rgba(230,150,40,.35)">مشاركة التطبيق</button>' +
+          '<button type="button" data-exit-rate style="flex:1;max-width:170px;border:0;background:#35b5c9;color:#fff;font-family:inherit;font-size:19px;font-weight:900;padding:14px 8px;cursor:pointer;box-shadow:0 3px 10px rgba(30,160,180,.35)">تقييم التطبيق</button>' +
+        '</div>' +
+        '<div data-exit-rating style="display:none;margin:-4px 0 14px">' +
+          '<div style="font-size:16px;font-weight:900;color:#37474f;margin-bottom:4px">قيّم التطبيق</div>' +
+          '<div data-exit-stars style="direction:ltr"></div>' +
+          '<div data-exit-rating-note style="font-size:14px;font-weight:800;color:#78909c;min-height:20px"></div>' +
+        '</div>' +
+        '<button type="button" data-exit-leave style="width:100%;border:0;background:#ff8a8a;color:#fff;font-family:inherit;font-size:22px;font-weight:900;padding:15px 10px;cursor:pointer;box-shadow:0 4px 14px rgba(240,110,110,.4)">الخروج من التطبيق</button>' +
+        '<div data-exit-toast role="status" style="display:none;margin-top:12px;background:#263238;color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:800"></div>' +
+      '</div>';
+    document.body.appendChild(root);
+    root.querySelector("[data-exit-quote]").textContent = item.t;
+    var src = root.querySelector("[data-exit-source]");
+    src.textContent = item.s || "";
+    src.style.display = item.s ? "block" : "none";
+    var charEl = root.querySelector("[data-exit-char]");
+    if (window.__LANG_CHAR) charEl.style.backgroundImage = "url(" + window.__LANG_CHAR + ")";
+    else charEl.textContent = "👋";
+    var frames = [4, 2, 5, 4], frameIdx = 0;
+    function showFrame() {
+      var f = frames[frameIdx % frames.length];
+      charEl.style.backgroundPosition = ((f % 3) * 50) + "% " + (Math.floor(f / 3) * 100) + "%";
+    }
+    function restartChar() {
+      frameIdx = 0; showFrame();
+      charEl.style.animation = "none"; void charEl.offsetWidth; charEl.style.animation = "";
+    }
+    showFrame();
+    root.__alExitTimer = setInterval(function () { frameIdx++; showFrame(); }, 1300);
+    charEl.addEventListener("click", restartChar);
+    root.querySelector("[data-exit-sign]").addEventListener("click", restartChar);
+    root.querySelector("[data-exit-close]").addEventListener("click", function () { closeExitDialog(true); });
+    root.addEventListener("click", function (e) { if (e.target === root) closeExitDialog(true); });
+    root.querySelector("[data-exit-share]").addEventListener("click", function () {
+      var url = "https://alhashimi-rates.github.io/hashem-elafaa-app/app/";
+      try {
+        if (window.AlHashimiExit && typeof window.AlHashimiExit.shareApp === "function") {
+          window.AlHashimiExit.shareApp();
+          return;
+        }
+      } catch (e) {}
+      if (navigator.share) {
+        navigator.share({ title: "꧁ الهاشمي ꧂ | Al Hashemi", text: "تطبيق ꧁ الهاشمي ꧂", url: url }).catch(function () {});
+        return;
+      }
+      function copied() { exitToast(root, "اتنسخ رابط التطبيق ✅"); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(copied).catch(function () { exitToast(root, url); });
+      } else {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); ta.remove(); copied();
+        } catch (e) { exitToast(root, url); }
+      }
+    });
+    var rating = root.querySelector("[data-exit-rating]");
+    var stars = root.querySelector("[data-exit-stars]");
+    var note = root.querySelector("[data-exit-rating-note]");
+    var savedRating = 0;
+    try { savedRating = parseInt(localStorage.getItem("al-hashemi-exit-rating") || "0", 10) || 0; } catch (e) {}
+    function paintStars(n) {
+      stars.querySelectorAll("button").forEach(function (b, i) {
+        b.textContent = i < n ? "★" : "☆";
+        b.style.color = i < n ? "#f2b63c" : "#b0bec5";
+      });
+      note.textContent = n ? "شكرًا لتقييمك ♥" : "";
+    }
+    for (var si = 1; si <= 5; si++) {
+      (function (n) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", "تقييم " + n + " من 5");
+        b.style.cssText = "border:0;background:transparent;font-size:38px;line-height:1.15;cursor:pointer;padding:0 3px";
+        b.addEventListener("click", function () {
+          savedRating = n;
+          try { localStorage.setItem("al-hashemi-exit-rating", String(n)); } catch (e) {}
+          paintStars(n);
+        });
+        stars.appendChild(b);
+      })(si);
+    }
+    paintStars(savedRating);
+    root.querySelector("[data-exit-rate]").addEventListener("click", function () {
+      rating.style.display = rating.style.display === "none" ? "block" : "none";
+    });
+    root.querySelector("[data-exit-leave]").addEventListener("click", function () {
+      exitLeaving = true;
+      closeExitDialog(false);
+      try {
+        if (window.AlHashimiExit && typeof window.AlHashimiExit.exit === "function") {
+          window.AlHashimiExit.exit();
+          return;
+        }
+      } catch (e) {}
+      try { history.back(); } catch (e) {}
+      setTimeout(function () { try { window.close(); } catch (e) {} }, 450);
+      setTimeout(function () {
+        if (!document.hidden) {
+          exitLeaving = false;
+          showExitDialog();
+          var r2 = document.getElementById("al-exit-root");
+          if (r2) exitToast(r2, "اسحب الشاشة مرة تانية للخروج");
+          pushExitGuard();
+        }
+      }, 1400);
+    });
+    var closeBtn = root.querySelector("[data-exit-close]");
+    if (closeBtn) closeBtn.focus();
+  }
+
   function viewKey(v) {
     if (!v || !v.kind) return "";
     var parts = [v.kind];
@@ -47,8 +240,8 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     try { if (window.__alDeserializeView) { var v = window.__alDeserializeView(raw); if (v) return v; } } catch (e) {}
     return raw;
   }
-  function navState(view, depth, overlay) {
-    return { __alNav: 112, key: viewKey(view), depth: depth, overlay: !!overlay,
+  function navState(view, depth, overlay, exitGuard) {
+    return { __alNav: 112, key: viewKey(view), depth: depth, overlay: !!overlay, exitGuard: !!exitGuard,
              view: serializeView(view), stack: backStack.map(serializeView) };
   }
   function navUrl(view) {
@@ -123,8 +316,10 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     } else if (actual < overlayDepth) {
       var delta = overlayDepth - actual;
       overlayDepth = actual;
+      if (backCurrent && backCurrent.kind === "home" && !backStack.length) pendingArmExit = true;
       goSuppressed(-delta);
     }
+    if (!actual) pushExitGuard();
   }
   function scheduleOverlaySync() {
     if (overlayCheckTimer) return;
@@ -158,6 +353,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
         replaceNav({ kind: "home" }, 0, false);
         pushNav(view, 1, false);
       }
+      if (view.kind === "home" && !backStack.length) pushExitGuard(true);
       scheduleOverlaySync();
       return;
     }
@@ -173,6 +369,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
         var delta = backStack.length - i;
         backStack = backStack.slice(0, i);
         backCurrent = view;
+        if (view.kind === "home") pendingArmExit = true;
         goSuppressed(-(delta + overlayWas));
         scheduleOverlaySync();
         return;
@@ -181,8 +378,8 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     if (view.kind === "home") {
       var depth = backStack.length;
       backStack = []; backCurrent = view;
-      if (depth + overlayWas > 0) goSuppressed(-(depth + overlayWas));
-      else replaceNav(view, 0, false);
+      if (depth + overlayWas > 0) { pendingArmExit = true; goSuppressed(-(depth + overlayWas)); }
+      else { replaceNav(view, 0, false); pushExitGuard(true); }
       scheduleOverlaySync();
       return;
     }
@@ -205,10 +402,12 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     /* Forward: one new screen, one new history entry. If an overlay layer
        closed as part of this navigation, reuse its entry instead of
        leaving a stale layer entry under the new screen. */
+    var fromHomeGuard = exitGuardArmed && backCurrent.kind === "home" && overlayWas === 0;
     backStack.push(backCurrent);
     if (backStack.length > 200) backStack.shift();
     backCurrent = view;
-    if (overlayWas > overlayDepth) replaceNav(view, backStack.length, false);
+    if (fromHomeGuard) { exitGuardArmed = false; replaceNav(view, backStack.length, false); }
+    else if (overlayWas > overlayDepth) replaceNav(view, backStack.length, false);
     else pushNav(view, backStack.length, false);
     scheduleOverlaySync();
   };
@@ -239,8 +438,14 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     var now = Date.now();
     if (now - lastBackAt < 180) return true; /* same gesture delivered twice */
     lastBackAt = now;
+    if (exitDialogOpen) { closeExitDialog(true); return true; }
     var hadOverlay = overlayCount() > 0;
     var depthBefore = backStack.length;
+    if (!hadOverlay && !depthBefore && backCurrent && backCurrent.kind === "home") {
+      showExitDialog();
+      if (exitGuardArmed) { exitGuardArmed = false; goSuppressed(-1); }
+      return true;
+    }
     if (!stepBackOnce()) return false;
     if (hadOverlay) {
       /* stepBackOnce already consumed one overlay entry; syncOverlay
@@ -254,6 +459,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
   window.__alBackDebug = function () {
     return { current: backCurrent ? viewKey(backCurrent) : null,
              stack: backStack.map(viewKey), overlayDepth: overlayDepth,
+             exitGuardArmed: exitGuardArmed, exitDialogOpen: exitDialogOpen,
              overlays: overlayCount(), historyState: (function(){ try { return history.state; } catch(e){ return null; } })() };
   };
 
@@ -264,9 +470,34 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
         var v = pendingReplace; pendingReplace = null;
         replaceNav(v, backStack.length, false);
       }
+      if (pendingArmExit && suppressPop === 0) {
+        pendingArmExit = false;
+        pushExitGuard();
+      }
       return;
     }
     var hs = e.state;
+    if (exitLeaving) return;
+    if (exitDialogOpen) {
+      if (hs && hs.exitGuard) { closeExitDialog(false); exitGuardArmed = true; }
+      return;
+    }
+    if (hs && hs.__alNav === 112 && hs.depth === 0 && hs.key === "home" && !hs.overlay &&
+        exitGuardArmed && backCurrent && backCurrent.kind === "home" &&
+        !backStack.length && overlayCount() === 0) {
+      exitGuardArmed = false;
+      showExitDialog();
+      return;
+    }
+    if (hs && hs.exitGuard && backStack.length > 0 && overlayCount() === 0) {
+      /* Back from a screen that sat above the guard (opened over a layer):
+         land home, traverse the guard, then re-arm it. */
+      backStack = []; backCurrent = { kind: "home" };
+      if (backSetter) backSetter(backCurrent);
+      exitGuardArmed = false; pendingArmExit = true;
+      goSuppressed(-1);
+      return;
+    }
     /* Overlay layer on top: this traversal closes exactly that layer. */
     if (overlayCount() > 0) {
       if (closeTopOverlay()) {
@@ -279,6 +510,8 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
             while (overlayDepth < actual) { overlayDepth++; pushNav(backCurrent, backStack.length + overlayDepth, true); }
           } else if (actual < overlayDepth) {
             var d = overlayDepth - actual; overlayDepth = actual; goSuppressed(-d);
+          } else if (actual === 0 && backCurrent && backCurrent.kind === "home" && !backStack.length && atHomeEntry()) {
+            pushExitGuard();
           } else if (hs && hs.__alNav === 112 && hs.key !== viewKey(backCurrent) && actual === 0) {
             /* Overlay had no entry of its own; restore the screen entry. */
             pushNav(backCurrent, backStack.length, false);
@@ -295,6 +528,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
         backStack = backStack.slice(0, hs.depth);
         backCurrent = target;
         backSetter(target);
+        if (target.kind === "home") pushExitGuard();
         return;
       }
       if (hs.depth > backStack.length) {

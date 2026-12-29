@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v113';
+const VERSION = 'app-v114';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -241,6 +241,8 @@ self.addEventListener('message', (event) => {
 
 // 1.0.92 downloaded surahs saved in-app and play offline
 // 1.0.112 APK rebuild with final app-v112 shell
-// 1.0.113 verse card backgrounds: 77 images
+// 1.0.114 verse card backgrounds: 77 images
 
-// 1.0.113 APK rebuild with final app-v113 shell and verse-bg list
+// 1.0.114 APK rebuild with final app-v114 shell and verse-bg list
+
+// 1.0.114 exit message from home: character sign, 80 rotating verses/wisdom, share/rate/exit
