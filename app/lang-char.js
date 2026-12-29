@@ -27,22 +27,47 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
      home. Only the swipe that would leave home opens this message. */
   var EXIT_ITEMS = [{"t":"﴿فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ﴾","s":"سورة البقرة · الآية 152"},{"t":"﴿وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِ ۖ فَلْيَسْتَجِيبُوا۟ لِى وَلْيُؤْمِنُوا۟ بِى لَعَلَّهُمْ يَرْشُدُونَ﴾","s":"سورة البقرة · الآية 186"},{"t":"﴿لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ﴾","s":"سورة البقرة · الآية 286"},{"t":"﴿وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ﴾","s":"سورة آل عمران · الآية 139"},{"t":"﴿إِن يَنصُرْكُمُ ٱللَّهُ فَلَا غَالِبَ لَكُمْ ۖ وَإِن يَخْذُلْكُمْ فَمَن ذَا ٱلَّذِى يَنصُرُكُم مِّنۢ بَعْدِهِۦ ۗ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ﴾","s":"سورة آل عمران · الآية 160"},{"t":"﴿وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِى لَشَدِيدٌۭ﴾","s":"سورة إبراهيم · الآية 7"},{"t":"﴿وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ ۚ إِنَّ ٱلَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِى سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ﴾","s":"سورة غافر · الآية 60"},{"t":"﴿وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ ۚ وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ ۚ إِنَّ ٱللَّهَ بَٰلِغُ أَمْرِهِۦ ۚ قَدْ جَعَلَ ٱللَّهُ لِكُلِّ شَىْءٍۢ قَدْرًۭا﴾","s":"سورة الطلاق · الآية 3"},{"t":"﴿فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا﴾","s":"سورة الشرح · الآية 5"},{"t":"﴿إِنَّ مَعَ ٱلْعُسْرِ يُسْرًۭا﴾","s":"سورة الشرح · الآية 6"},{"t":"﴿ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ﴾","s":"سورة الرعد · الآية 28"},{"t":"﴿۞ قُلْ يَٰعِبَادِىَ ٱلَّذِينَ أَسْرَفُوا۟ عَلَىٰٓ أَنفُسِهِمْ لَا تَقْنَطُوا۟ مِن رَّحْمَةِ ٱللَّهِ ۚ إِنَّ ٱللَّهَ يَغْفِرُ ٱلذُّنُوبَ جَمِيعًا ۚ إِنَّهُۥ هُوَ ٱلْغَفُورُ ٱلرَّحِيمُ﴾","s":"سورة الزمر · الآية 53"},{"t":"﴿وَٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى ٱلْخَٰشِعِينَ﴾","s":"سورة البقرة · الآية 45"},{"t":"﴿يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱصْبِرُوا۟ وَصَابِرُوا۟ وَرَابِطُوا۟ وَٱتَّقُوا۟ ٱللَّهَ لَعَلَّكُمْ تُفْلِحُونَ﴾","s":"سورة آل عمران · الآية 200"},{"t":"﴿وَأَطِيعُوا۟ ٱللَّهَ وَرَسُولَهُۥ وَلَا تَنَٰزَعُوا۟ فَتَفْشَلُوا۟ وَتَذْهَبَ رِيحُكُمْ ۖ وَٱصْبِرُوٓا۟ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ﴾","s":"سورة الأنفال · الآية 46"},{"t":"﴿مَنْ عَمِلَ صَٰلِحًۭا مِّن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌۭ فَلَنُحْيِيَنَّهُۥ حَيَوٰةًۭ طَيِّبَةًۭ ۖ وَلَنَجْزِيَنَّهُمْ أَجْرَهُم بِأَحْسَنِ مَا كَانُوا۟ يَعْمَلُونَ﴾","s":"سورة النحل · الآية 97"},{"t":"﴿وَٱلَّذِينَ جَٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ﴾","s":"سورة العنكبوت · الآية 69"},{"t":"﴿هُوَ ٱلَّذِى خَلَقَ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ فِى سِتَّةِ أَيَّامٍۢ ثُمَّ ٱسْتَوَىٰ عَلَى ٱلْعَرْشِ ۚ يَعْلَمُ مَا يَلِجُ فِى ٱلْأَرْضِ وَمَا يَخْرُجُ مِنْهَا وَمَا يَنزِلُ مِنَ ٱلسَّمَآءِ وَمَا يَعْرُجُ فِيهَا ۖ وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ ۚ وَٱللَّهُ بِمَا تَعْمَلُونَ بَصِيرٌۭ﴾","s":"سورة الحديد · الآية 4"},{"t":"﴿يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِ ۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ﴾","s":"سورة البقرة · الآية 153"},{"t":"﴿ٱلَّذِينَ قَالَ لَهُمُ ٱلنَّاسُ إِنَّ ٱلنَّاسَ قَدْ جَمَعُوا۟ لَكُمْ فَٱخْشَوْهُمْ فَزَادَهُمْ إِيمَٰنًۭا وَقَالُوا۟ حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ﴾","s":"سورة آل عمران · الآية 173"},{"t":"﴿قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا هُوَ مَوْلَىٰنَا ۚ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ﴾","s":"سورة التوبة · الآية 51"},{"t":"﴿قَالَ يَٰقَوْمِ أَرَءَيْتُمْ إِن كُنتُ عَلَىٰ بَيِّنَةٍۢ مِّن رَّبِّى وَرَزَقَنِى مِنْهُ رِزْقًا حَسَنًۭا ۚ وَمَآ أُرِيدُ أَنْ أُخَالِفَكُمْ إِلَىٰ مَآ أَنْهَىٰكُمْ عَنْهُ ۚ إِنْ أُرِيدُ إِلَّا ٱلْإِصْلَٰحَ مَا ٱسْتَطَعْتُ ۚ وَمَا تَوْفِيقِىٓ إِلَّا بِٱللَّهِ ۚ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ﴾","s":"سورة هود · الآية 88"},{"t":"﴿يَٰبَنِىَّ ٱذْهَبُوا۟ فَتَحَسَّسُوا۟ مِن يُوسُفَ وَأَخِيهِ وَلَا تَا۟يْـَٔسُوا۟ مِن رَّوْحِ ٱللَّهِ ۖ إِنَّهُۥ لَا يَا۟يْـَٔسُ مِن رَّوْحِ ٱللَّهِ إِلَّا ٱلْقَوْمُ ٱلْكَٰفِرُونَ﴾","s":"سورة يوسف · الآية 87"},{"t":"﴿قَالَ وَمَن يَقْنَطُ مِن رَّحْمَةِ رَبِّهِۦٓ إِلَّا ٱلضَّآلُّونَ﴾","s":"سورة الحجر · الآية 56"},{"t":"﴿وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَٰضِبًۭا فَظَنَّ أَن لَّن نَّقْدِرَ عَلَيْهِ فَنَادَىٰ فِى ٱلظُّلُمَٰتِ أَن لَّآ إِلَٰهَ إِلَّآ أَنتَ سُبْحَٰنَكَ إِنِّى كُنتُ مِنَ ٱلظَّٰلِمِينَ﴾","s":"سورة الأنبياء · الآية 87"},{"t":"﴿فَسَقَىٰ لَهُمَا ثُمَّ تَوَلَّىٰٓ إِلَى ٱلظِّلِّ فَقَالَ رَبِّ إِنِّى لِمَآ أَنزَلْتَ إِلَىَّ مِنْ خَيْرٍۢ فَقِيرٌۭ﴾","s":"سورة القصص · الآية 24"},{"t":"﴿سُبْحَٰنَ رَبِّكَ رَبِّ ٱلْعِزَّةِ عَمَّا يَصِفُونَ﴾","s":"سورة الصافات · الآية 180"},{"t":"﴿فَبِأَىِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ﴾","s":"سورة الرحمن · الآية 13"},{"t":"﴿وَلَلْءَاخِرَةُ خَيْرٌۭ لَّكَ مِنَ ٱلْأُولَىٰ﴾","s":"سورة الضحى · الآية 4"},{"t":"﴿وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰٓ﴾","s":"سورة الضحى · الآية 5"},{"t":"﴿فَإِذَا فَرَغْتَ فَٱنصَبْ﴾","s":"سورة الشرح · الآية 7"},{"t":"﴿وَإِلَىٰ رَبِّكَ فَٱرْغَب﴾","s":"سورة الشرح · الآية 8"},{"t":"﴿فَإِذَا بَلَغْنَ أَجَلَهُنَّ فَأَمْسِكُوهُنَّ بِمَعْرُوفٍ أَوْ فَارِقُوهُنَّ بِمَعْرُوفٍۢ وَأَشْهِدُوا۟ ذَوَىْ عَدْلٍۢ مِّنكُمْ وَأَقِيمُوا۟ ٱلشَّهَٰدَةَ لِلَّهِ ۚ ذَٰلِكُمْ يُوعَظُ بِهِۦ مَن كَانَ يُؤْمِنُ بِٱللَّهِ وَٱلْيَوْمِ ٱلْءَاخِرِ ۚ وَمَن يَتَّقِ ٱللَّهَ يَجْعَل لَّهُۥ مَخْرَجًۭا﴾","s":"سورة الطلاق · الآية 2"},{"t":"﴿وَمِنْهُم مَّن يَقُولُ رَبَّنَآ ءَاتِنَا فِى ٱلدُّنْيَا حَسَنَةًۭ وَفِى ٱلْءَاخِرَةِ حَسَنَةًۭ وَقِنَا عَذَابَ ٱلنَّارِ﴾","s":"سورة البقرة · الآية 201"},{"t":"﴿رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ ٱلْوَهَّابُ﴾","s":"سورة آل عمران · الآية 8"},{"t":"﴿رَبِّ ٱجْعَلْنِى مُقِيمَ ٱلصَّلَوٰةِ وَمِن ذُرِّيَّتِى ۚ رَبَّنَا وَتَقَبَّلْ دُعَآءِ﴾","s":"سورة إبراهيم · الآية 40"},{"t":"﴿فَتَعَٰلَى ٱللَّهُ ٱلْمَلِكُ ٱلْحَقُّ ۗ وَلَا تَعْجَلْ بِٱلْقُرْءَانِ مِن قَبْلِ أَن يُقْضَىٰٓ إِلَيْكَ وَحْيُهُۥ ۖ وَقُل رَّبِّ زِدْنِى عِلْمًۭا﴾","s":"سورة طه · الآية 114"},{"t":"﴿وَقُل رَّبِّ ٱغْفِرْ وَٱرْحَمْ وَأَنتَ خَيْرُ ٱلرَّٰحِمِينَ﴾","s":"سورة المؤمنون · الآية 118"},{"t":"﴿وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبْ لَنَا مِنْ أَزْوَٰجِنَا وَذُرِّيَّٰتِنَا قُرَّةَ أَعْيُنٍۢ وَٱجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا﴾","s":"سورة الفرقان · الآية 74"},{"t":"﴿فَسَتَذْكُرُونَ مَآ أَقُولُ لَكُمْ ۚ وَأُفَوِّضُ أَمْرِىٓ إِلَى ٱللَّهِ ۚ إِنَّ ٱللَّهَ بَصِيرٌۢ بِٱلْعِبَادِ﴾","s":"سورة غافر · الآية 44"},{"t":"يا رب استودعناك أحلامنا وأمنياتنا، فاجعلها واقعاً يسر قلوبنا.","s":""},{"t":"الصبر مفتاح الفرج، ومن صبر ظفر.","s":""},{"t":"من توكل على الله كفاه، ومن استعان به أعانه.","s":""},{"t":"اجعل قلبك معلقًا بالله، تجد الطمأنينة في كل حال.","s":""},{"t":"ما خاب من قال: يا رب.","s":""},{"t":"الرضا بالقضاء باب من أبواب السعادة.","s":""},{"t":"ازرع الخير حيثما كنت، فحصاده يأتيك ولو بعد حين.","s":""},{"t":"الكلمة الطيبة صدقة، والابتسامة في وجه أخيك صدقة.","s":""},{"t":"لا تؤجل عمل اليوم إلى الغد، فالوقت لا يعود.","s":""},{"t":"من راقب الله في السر والعلن، حفظه الله في كل مكان.","s":""},{"t":"الدنيا ممر لا مقر، فخذ منها زادك للآخرة.","s":""},{"t":"خير الناس أنفعهم للناس.","s":""},{"t":"العلم نور، والجهل ظلمة، فاطلب النور ما حييت.","s":""},{"t":"من كثر ذكره لله، اطمأن قلبه وسكنت روحه.","s":""},{"t":"لا تحزن على ما فات، فما عند الله خير وأبقى.","s":""},{"t":"اجعل نيتك لله في كل عمل، يبارك الله لك فيه.","s":""},{"t":"الصدق منجاة، والكذب مهلكة.","s":""},{"t":"من حفر حفرة لأخيه وقع فيها.","s":""},{"t":"القناعة كنز لا يفنى.","s":""},{"t":"اتق الله حيثما كنت، وأتبع السيئة الحسنة تمحها.","s":""},{"t":"من ترك شيئًا لله، عوضه الله خيرًا منه.","s":""},{"t":"القلب إذا صلح صلح الجسد كله.","s":""},{"t":"لا تستصغر معروفًا، فرب عمل صغير عظّمته النية.","s":""},{"t":"من أصلح سريرته، أصلح الله علانيته.","s":""},{"t":"الدنيا ساعة، فاجعلها طاعة.","s":""},{"t":"من عرف قدر نفسه، لم يهنه كلام الناس.","s":""},{"t":"اصحب من يذكّرك بالله إذا نسيت، ويعينك إذا ذكرت.","s":""},{"t":"العفو عند المقدرة من شيم الكرام.","s":""},{"t":"من كتم غيظه وهو قادر على إنفاذه، ملأ الله قلبه رضًا.","s":""},{"t":"بر الوالدين باب من أبواب الجنة.","s":""},{"t":"صلة الرحم تزيد في الرزق وتطيل في العمر.","s":""},{"t":"من حسن إسلام المرء تركه ما لا يعنيه.","s":""},{"t":"المؤمن للمؤمن كالبنيان يشد بعضه بعضًا.","s":""},{"t":"لا يزال لسانك رطبًا من ذكر الله.","s":""},{"t":"من قرأ القرآن وتدبره، وجد فيه شفاء لقلبه.","s":""},{"t":"اجعل لك خبيئة من عمل صالح لا يعلمها إلا الله.","s":""},{"t":"ما نقص مال من صدقة.","s":""},{"t":"الدعاء سلاح المؤمن، فلا تتركه في رخاء ولا شدة.","s":""},{"t":"من أراد الدنيا فعليه بالقرآن، ومن أراد الآخرة فعليه بالقرآن.","s":""},{"t":"استودع الله دينك وأمانتك وخواتيم عملك، فهو خير حافظًا وهو أرحم الراحمين.","s":""}];
   var exitGuardArmed = false, exitDialogOpen = false, exitLeaving = false, pendingArmExit = false;
+  /* 1.0.115: on the phone the 1.0.114 guard never fired -- the swipe
+     left the installed app straight to the launcher. A guard entry
+     pushed at boot, before any touch, can be skipped by Chrome's
+     history-manipulation intervention, and a stale service worker
+     could keep serving the pre-1.0.114 files. So the guard now has
+     depth: the boot guard stays (APK/WebView), and the first real
+     touch/scroll/tap on home pushes a second guard DURING that user
+     activation, which the system back gesture cannot skip. Landing
+     on either guard opens the exit message; deep screens keep their
+     own entries, one swipe still steps one screen toward home. */
+  var exitGuardDepth = 0, exitGuardTopActivated = false;
   function atHomeEntry() {
     try {
       var hs = history.state;
-      return !!(hs && hs.__alNav === 112 && hs.key === "home" && hs.depth === 0 && !hs.overlay);
+      return !!(hs && hs.__alNav === 112 && hs.key === "home" && hs.depth === 0 &&
+                (!hs.overlay || hs.exitGuard));
     } catch (e) { return false; }
   }
-  function pushExitGuard(allowOverlay) {
-    if (exitLeaving || exitDialogOpen || exitGuardArmed || !backCurrent ||
+  function pushExitGuard(allowOverlay, force, activated) {
+    if (exitLeaving || exitDialogOpen || !backCurrent ||
         backCurrent.kind !== "home" || backStack.length || !atHomeEntry()) return false;
+    if (exitGuardDepth >= (force ? 2 : 1)) return false;
     if (!allowOverlay && overlayCount() > 0) return false;
     try {
       history.pushState(navState(backCurrent, 0, true, true), "", "#/");
+      exitGuardDepth++;
       exitGuardArmed = true;
+      exitGuardTopActivated = !!activated;
       return true;
     } catch (e) { return false; }
   }
+  function armExitGuardOnActivation() {
+    if (exitLeaving || exitDialogOpen || !backCurrent ||
+        backCurrent.kind !== "home" || backStack.length) return;
+    if (overlayCount() > 0) return;
+    if (exitGuardDepth === 0) pushExitGuard(false, false, true);
+    else if (exitGuardDepth === 1 && !exitGuardTopActivated) pushExitGuard(false, true, true);
+  }
+  ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (ev) {
+    document.addEventListener(ev, armExitGuardOnActivation, true);
+  });
   function nextExitItem() {
     var idx = 0;
     try {
@@ -66,7 +91,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
       root.remove();
     }
     exitDialogOpen = false;
-    if (rearm !== false) pushExitGuard();
+    if (rearm !== false) pushExitGuard(false, true, true);
   }
   function showExitDialog() {
     if (exitDialogOpen || exitLeaving || !document.body) return;
@@ -197,17 +222,21 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
           return;
         }
       } catch (e) {}
-      try { history.back(); } catch (e) {}
-      setTimeout(function () { try { window.close(); } catch (e) {} }, 450);
+      var leaveSteps = exitGuardDepth + 1;
+      exitGuardDepth = 0; exitGuardArmed = false;
+      for (var ls = 0; ls < leaveSteps; ls++) {
+        (function (d) { setTimeout(function () { try { history.back(); } catch (e) {} }, d); })(ls * 320);
+      }
+      setTimeout(function () { try { window.close(); } catch (e) {} }, leaveSteps * 320 + 200);
       setTimeout(function () {
         if (!document.hidden) {
           exitLeaving = false;
           showExitDialog();
           var r2 = document.getElementById("al-exit-root");
           if (r2) exitToast(r2, "اسحب الشاشة مرة تانية للخروج");
-          pushExitGuard();
+          pushExitGuard(true, true, false);
         }
-      }, 1400);
+      }, leaveSteps * 320 + 1200);
     });
     var closeBtn = root.querySelector("[data-exit-close]");
     if (closeBtn) closeBtn.focus();
@@ -406,7 +435,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     backStack.push(backCurrent);
     if (backStack.length > 200) backStack.shift();
     backCurrent = view;
-    if (fromHomeGuard) { exitGuardArmed = false; replaceNav(view, backStack.length, false); }
+    if (fromHomeGuard) { if (exitGuardDepth > 0) exitGuardDepth--; exitGuardArmed = exitGuardDepth > 0; replaceNav(view, backStack.length, false); }
     else if (overlayWas > overlayDepth) replaceNav(view, backStack.length, false);
     else pushNav(view, backStack.length, false);
     scheduleOverlaySync();
@@ -443,7 +472,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     var depthBefore = backStack.length;
     if (!hadOverlay && !depthBefore && backCurrent && backCurrent.kind === "home") {
       showExitDialog();
-      if (exitGuardArmed) { exitGuardArmed = false; goSuppressed(-1); }
+      if (exitGuardDepth > 0) { var gd = exitGuardDepth; exitGuardDepth = 0; exitGuardArmed = false; goSuppressed(-gd); }
       return true;
     }
     if (!stepBackOnce()) return false;
@@ -459,7 +488,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
   window.__alBackDebug = function () {
     return { current: backCurrent ? viewKey(backCurrent) : null,
              stack: backStack.map(viewKey), overlayDepth: overlayDepth,
-             exitGuardArmed: exitGuardArmed, exitDialogOpen: exitDialogOpen,
+             exitGuardArmed: exitGuardArmed, exitGuardDepth: exitGuardDepth, exitGuardTopActivated: exitGuardTopActivated, exitDialogOpen: exitDialogOpen,
              overlays: overlayCount(), historyState: (function(){ try { return history.state; } catch(e){ return null; } })() };
   };
 
@@ -479,13 +508,28 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     var hs = e.state;
     if (exitLeaving) return;
     if (exitDialogOpen) {
-      if (hs && hs.exitGuard) { closeExitDialog(false); exitGuardArmed = true; }
+      if (hs && hs.exitGuard) { closeExitDialog(false); exitGuardArmed = true; if (exitGuardDepth < 1) exitGuardDepth = 1; }
+      else if (hs && hs.__alNav === 112 && hs.key === "home" && hs.depth === 0 && !hs.overlay) {
+        /* Back swipe while the message is open closes it and re-arms. */
+        closeExitDialog(false);
+        exitGuardDepth = 0; exitGuardArmed = false;
+        pushExitGuard(true, false, false);
+      }
+      return;
+    }
+    if (hs && hs.exitGuard && backCurrent && backCurrent.kind === "home" &&
+        !backStack.length && overlayCount() === 0) {
+      /* Landed on a guard entry: this swipe was the exit swipe. */
+      if (exitGuardDepth > 0) exitGuardDepth--;
+      exitGuardArmed = exitGuardDepth > 0;
+      showExitDialog();
       return;
     }
     if (hs && hs.__alNav === 112 && hs.depth === 0 && hs.key === "home" && !hs.overlay &&
         exitGuardArmed && backCurrent && backCurrent.kind === "home" &&
         !backStack.length && overlayCount() === 0) {
-      exitGuardArmed = false;
+      if (exitGuardDepth > 0) exitGuardDepth--;
+      exitGuardArmed = exitGuardDepth > 0;
       showExitDialog();
       return;
     }
@@ -494,7 +538,8 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
          land home, traverse the guard, then re-arm it. */
       backStack = []; backCurrent = { kind: "home" };
       if (backSetter) backSetter(backCurrent);
-      exitGuardArmed = false; pendingArmExit = true;
+      if (exitGuardDepth > 0) exitGuardDepth--;
+      exitGuardArmed = exitGuardDepth > 0; pendingArmExit = true;
       goSuppressed(-1);
       return;
     }

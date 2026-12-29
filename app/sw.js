@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v114';
+const VERSION = 'app-v115';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -40,7 +40,8 @@ const ESSENTIAL = ['index.html', 'app.js', 'app.css', 'texts.js', 'images.js', '
 // Card maker backgrounds: filled in the background after the first open, so they are
 // there offline without making the install wait for them.
 const BG = [];
-for (let n = 1; n <= 28; n++) { BG.push('bg/full/' + n + '.webp', 'bg/thumb/' + n + '.webp'); }
+// 1.0.115: old card backgrounds removed; new high-quality set loads
+// from Wikimedia on first view and is cached by the verse-bg rule below.
 async function fillBg(cache) {
   try {
     if (await cache.match('__bg_filled__')) return;
@@ -186,8 +187,15 @@ self.addEventListener('fetch', (event) => {
         }
       }
 
-      if (!heal) {
-        // Exact match first (version-stamped assets), then clean path
+      const stamp = url.searchParams.get('v');
+      const staleStamp = stamp && stamp !== VERSION && stamp.startsWith('app-v');
+      if (!heal && !staleStamp) {
+        // Exact match first (version-stamped assets), then clean path.
+        // 1.0.115: a NEWER shell under this OLD worker asks for
+        // app.js?v=app-vNNN; serving the clean-path copy from this
+        // worker's old cache paired the new shell with old JS and the
+        // update never arrived on the phone. Stamped-newer requests
+        // now go to the network.
         // in this cache, then any older shell cache (mixed-version
         // fallback instead of a boot failure).
         const exact = await cache.match(request);
@@ -241,10 +249,12 @@ self.addEventListener('message', (event) => {
 
 // 1.0.92 downloaded surahs saved in-app and play offline
 // 1.0.112 APK rebuild with final app-v112 shell
-// 1.0.114 verse card backgrounds: 77 images
+// 1.0.115 verse card backgrounds: 77 images
 
-// 1.0.114 APK rebuild with final app-v114 shell and verse-bg list
+// 1.0.115 APK rebuild with final app-v115 shell and verse-bg list
 
-// 1.0.114 exit message from home: character sign, 80 rotating verses/wisdom, share/rate/exit
+// 1.0.115 exit message from home: character sign, 80 rotating verses/wisdom, share/rate/exit
 
-/* 1.0.114 final shell rebuild */
+/* 1.0.115 final shell rebuild */
+
+// 1.0.115 exit guard activation depth + stale-stamp fix + 78 high-quality verse images
