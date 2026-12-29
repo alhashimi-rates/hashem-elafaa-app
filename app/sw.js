@@ -13,12 +13,13 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v112';
+const VERSION = 'app-v113';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
   'index.html',
   'app.js',
+  'verse-bg.js',
   'lang-char.js',
   'lang-countries.js',
   'app.css',
@@ -132,6 +133,17 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) {
     // QCF page fonts: cache-first in a stable cache so flips never wait
     // on the network for a page font already seen (and work offline).
+    if (url.hostname === 'thumb.wikimedia.org' || url.hostname === 'upload.wikimedia.org') {
+      event.respondWith((async () => {
+        const bc = await caches.open('al-hashemi-verse-bg');
+        const hit = await bc.match(request);
+        if (hit) return hit;
+        const response = await fetch(request);
+        if (response && (response.ok || response.type === 'opaque')) event.waitUntil(bc.put(request, response.clone()).catch(() => {}));
+        return response;
+      })());
+      return;
+    }
     if (url.hostname === 'static.qurancdn.com' && url.pathname.endsWith('.woff2')) {
       event.respondWith((async () => {
         const fc = await caches.open('al-hashemi-qcf-fonts');
@@ -229,3 +241,4 @@ self.addEventListener('message', (event) => {
 
 // 1.0.92 downloaded surahs saved in-app and play offline
 // 1.0.112 APK rebuild with final app-v112 shell
+// 1.0.113 verse card backgrounds: 77 images
