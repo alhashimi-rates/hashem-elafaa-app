@@ -58,20 +58,71 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
       return true;
     } catch (e) { return false; }
   }
-  function armExitGuardOnActivation() {
+  var pendingActivationArm = false;
+  function hasBeenActive() {
+    try { return !!(navigator.userActivation && navigator.userActivation.hasBeenActive); }
+    catch (e) { return false; }
+  }
+  /* 1.0.117: افعي reported the message appeared once after updating to
+     1.0.116, then never again after leaving and reopening the browser
+     copy. Two holes caused that:
+     (1) Leaving via the dialog's exit button traverses history back to
+         the plain home entry; reopening the installed browser copy can
+         RESUME the same document/history (no fresh boot, no noteView),
+         so the consumed guard was never re-armed and the next swipe
+         exited straight to the launcher. pageshow/visibility/focus now
+         re-arm whenever home sits on a plain (non-guard) entry.
+     (2) Activation arming ran only in the capture phase, while an
+         overlay (update window / daily welcome) was still open, so it
+         returned without arming; the overlay-close sync then pushed
+         only an unactivated guard, capped by the boot guard. Arming
+         now also runs in the bubble phase (after the dismiss handler
+         removed the overlay), remembers a pending activation while an
+         overlay is open, and the overlay-close sync forces an
+         activated guard. Scrolling home re-checks too. */
+  function ensureExitGuard(activated) {
     if (exitLeaving || exitDialogOpen || !backCurrent ||
         backCurrent.kind !== "home" || backStack.length) return;
-    if (overlayCount() > 0) return;
-    if (exitGuardDepth === 0) pushExitGuard(false, false, true);
-    else if (exitGuardDepth === 1 && !exitGuardTopActivated) pushExitGuard(false, true, true);
+    if (overlayCount() > 0) { if (activated) pendingActivationArm = true; return; }
+    var hs = null;
+    try { hs = history.state; } catch (e) {}
+    if (hs && hs.exitGuard) {
+      if (exitGuardDepth < 1) exitGuardDepth = 1;
+      exitGuardArmed = true;
+      if (activated && !exitGuardTopActivated) pushExitGuard(false, true, true);
+      return;
+    }
+    if (!atHomeEntry()) return;
+    /* Plain home entry: any tracked guard is consumed or only a forward
+       entry (resume after exit / return from a deep screen), so reset
+       the bookkeeping and push a fresh guard above home. */
+    exitGuardDepth = 0; exitGuardArmed = false; exitGuardTopActivated = false;
+    pushExitGuard(true, false, !!activated);
   }
-  /* 1.0.116: arm only on activation-triggering events. A guard pushed
-     on pointerdown (before Chrome grants user activation for a touch)
-     could still be treated as a no-activation history entry and skipped
-     by the Android back gesture; pointerup/touchend/click are the
-     events that grant activation, so the guard is pushed then. */
-  ["pointerup", "touchend", "click", "keydown"].forEach(function (ev) {
+  function armExitGuardOnActivation() { ensureExitGuard(true); }
+  ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (ev) {
     document.addEventListener(ev, armExitGuardOnActivation, true);
+    document.addEventListener(ev, armExitGuardOnActivation, false);
+  });
+  var exitScrollArmAt = 0;
+  document.addEventListener("scroll", function () {
+    if (exitGuardDepth >= 1 && exitGuardTopActivated) return;
+    var now = Date.now();
+    if (now - exitScrollArmAt < 250) return;
+    exitScrollArmAt = now;
+    ensureExitGuard(hasBeenActive());
+  }, true);
+  function resumeExitGuard() {
+    exitLeaving = false;
+    if (window.__alLeaveTimer) { clearTimeout(window.__alLeaveTimer); window.__alLeaveTimer = 0; }
+    if (exitDialogOpen && !document.getElementById("al-exit-root")) exitDialogOpen = false;
+    ensureExitGuard(hasBeenActive());
+    setTimeout(function () { ensureExitGuard(hasBeenActive()); }, 400);
+  }
+  window.addEventListener("pageshow", resumeExitGuard);
+  window.addEventListener("focus", resumeExitGuard);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") resumeExitGuard();
   });
   function nextExitItem() {
     var idx = 0;
@@ -227,21 +278,32 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
           return;
         }
       } catch (e) {}
-      var leaveSteps = exitGuardDepth + 1;
-      exitGuardDepth = 0; exitGuardArmed = false;
-      for (var ls = 0; ls < leaveSteps; ls++) {
-        (function (d) { setTimeout(function () { try { history.back(); } catch (e) {} }, d); })(ls * 320);
-      }
-      setTimeout(function () { try { window.close(); } catch (e) {} }, leaveSteps * 320 + 200);
-      setTimeout(function () {
-        if (!document.hidden) {
-          exitLeaving = false;
-          showExitDialog();
-          var r2 = document.getElementById("al-exit-root");
-          if (r2) exitToast(r2, "اسحب الشاشة مرة تانية للخروج");
-          pushExitGuard(true, true, false);
-        }
-      }, leaveSteps * 320 + 1200);
+      exitGuardDepth = 0; exitGuardArmed = false; exitGuardTopActivated = false;
+      pendingArmExit = false; pendingActivationArm = false;
+      var leaveTries = 0;
+      (function leaveStep() {
+        if (document.hidden) return;
+        leaveTries++;
+        try { history.back(); } catch (e) {}
+        window.__alLeaveTimer = setTimeout(function () {
+          window.__alLeaveTimer = 0;
+          if (document.hidden) return;
+          var hs = null;
+          try { hs = history.state; } catch (e) {}
+          if (leaveTries < 16 && hs && hs.__alNav === 112) { leaveStep(); return; }
+          try { window.close(); } catch (e) {}
+          window.__alLeaveTimer = setTimeout(function () {
+            window.__alLeaveTimer = 0;
+            if (!document.hidden) {
+              exitLeaving = false;
+              showExitDialog();
+              var r2 = document.getElementById("al-exit-root");
+              if (r2) exitToast(r2, "اسحب الشاشة مرة تانية للخروج");
+              pushExitGuard(true, true, false);
+            }
+          }, 700);
+        }, 280);
+      })();
     });
     var closeBtn = root.querySelector("[data-exit-close]");
     if (closeBtn) closeBtn.focus();
@@ -354,7 +416,12 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
       if (backCurrent && backCurrent.kind === "home" && !backStack.length) pendingArmExit = true;
       goSuppressed(-delta);
     }
-    if (!actual) pushExitGuard();
+    if (!actual) {
+      if (pendingActivationArm || hasBeenActive()) {
+        pendingActivationArm = false;
+        ensureExitGuard(true);
+      } else pushExitGuard();
+    }
   }
   function scheduleOverlaySync() {
     if (overlayCheckTimer) return;
@@ -521,7 +588,10 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
       }
       if (pendingArmExit && suppressPop === 0) {
         pendingArmExit = false;
-        pushExitGuard();
+        if (pendingActivationArm || hasBeenActive()) {
+          pendingActivationArm = false;
+          ensureExitGuard(true);
+        } else pushExitGuard();
       }
       return;
     }

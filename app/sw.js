@@ -13,7 +13,7 @@
 //  - ?heal= requests bypass cache entirely (boot self-heal reload).
 // Downloaded surahs/lectures/story voice live in their own caches and
 // IndexedDB and are NEVER deleted here.
-const VERSION = 'app-v116';
+const VERSION = 'app-v117';
 const CACHE = 'al-hashemi-' + VERSION;
 const SHELL = [
   './',
@@ -40,7 +40,7 @@ const ESSENTIAL = ['index.html', 'app.js', 'app.css', 'texts.js', 'images.js', '
 // Card maker backgrounds: filled in the background after the first open, so they are
 // there offline without making the install wait for them.
 const BG = [];
-// 1.0.116: old card backgrounds removed; new high-quality set loads
+// 1.0.117: old card backgrounds removed; new high-quality set loads
 // from Wikimedia on first view and is cached by the verse-bg rule below.
 async function fillBg(cache) {
   try {
@@ -191,7 +191,7 @@ self.addEventListener('fetch', (event) => {
       const staleStamp = stamp && stamp !== VERSION && stamp.startsWith('app-v');
       if (!heal && !staleStamp) {
         // Exact match first (version-stamped assets), then clean path.
-        // 1.0.116: a NEWER shell under this OLD worker asks for
+        // 1.0.117: a NEWER shell under this OLD worker asks for
         // app.js?v=app-vNNN; serving the clean-path copy from this
         // worker's old cache paired the new shell with old JS and the
         // update never arrived on the phone. Stamped-newer requests
@@ -249,14 +249,16 @@ self.addEventListener('message', (event) => {
 
 // 1.0.92 downloaded surahs saved in-app and play offline
 // 1.0.112 APK rebuild with final app-v112 shell
-// 1.0.116 verse card backgrounds: 77 images
+// 1.0.117 verse card backgrounds: 77 images
 
-// 1.0.116 APK rebuild with final app-v116 shell and verse-bg list
+// 1.0.117 APK rebuild with final app-v117 shell and verse-bg list
 
-// 1.0.116 exit message from home: character sign, 80 rotating verses/wisdom, share/rate/exit
+// 1.0.117 exit message from home: character sign, 80 rotating verses/wisdom, share/rate/exit
 
-/* 1.0.116 final shell rebuild */
+/* 1.0.117 final shell rebuild */
 
-// 1.0.116 exit guard activation depth + stale-stamp fix + 78 high-quality verse images
+// 1.0.117 exit guard activation depth + stale-stamp fix + 78 high-quality verse images
 
-// 1.0.116 exit message: native back callback in APK wrapper + activation-timed guard
+// 1.0.117 exit message: native back callback in APK wrapper + activation-timed guard
+
+// 1.0.117 exit message re-arms on resume/reopen and after overlays close
