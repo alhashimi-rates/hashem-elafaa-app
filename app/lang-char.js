@@ -65,7 +65,12 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     if (exitGuardDepth === 0) pushExitGuard(false, false, true);
     else if (exitGuardDepth === 1 && !exitGuardTopActivated) pushExitGuard(false, true, true);
   }
-  ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (ev) {
+  /* 1.0.116: arm only on activation-triggering events. A guard pushed
+     on pointerdown (before Chrome grants user activation for a touch)
+     could still be treated as a no-activation history entry and skipped
+     by the Android back gesture; pointerup/touchend/click are the
+     events that grant activation, so the guard is pushed then. */
+  ["pointerup", "touchend", "click", "keydown"].forEach(function (ev) {
     document.addEventListener(ev, armExitGuardOnActivation, true);
   });
   function nextExitItem() {
@@ -309,6 +314,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
       var dlgs = document.querySelectorAll('[role="dialog"]');
       for (var i = dlgs.length - 1; i >= 0; i--) {
         var dlg = dlgs[i];
+        if (dlg.closest && dlg.closest("#al-exit-root")) continue;
         if (vis(dlg) && (getComputedStyle(dlg).position === 'fixed' || dlg.getAttribute('aria-modal') === 'true' || (dlg.parentElement && getComputedStyle(dlg.parentElement).position === 'fixed')) && dlg.querySelector('button[aria-label="رجوع"],button[aria-label="إغلاق"],button[aria-label="اضغط للرجوع"]')) { n = 1; break; }
       }
     }
@@ -468,6 +474,20 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     if (now - lastBackAt < 180) return true; /* same gesture delivered twice */
     lastBackAt = now;
     if (exitDialogOpen) { closeExitDialog(true); return true; }
+    if (!backCurrent) {
+      /* Native back can arrive while the boot home shell is still up
+         (lang-char loaded, React not yet noted its view). That is the
+         home screen: show the exit message instead of letting the
+         wrapper finish the activity. A restored deep entry is left to
+         history traversal. */
+      var hs0 = null;
+      try { hs0 = history.state; } catch (e) {}
+      if (!hs0 || !hs0.__alNav || (hs0.key === "home" && hs0.depth === 0)) {
+        showExitDialog();
+        return true;
+      }
+      return false;
+    }
     var hadOverlay = overlayCount() > 0;
     var depthBefore = backStack.length;
     if (!hadOverlay && !depthBefore && backCurrent && backCurrent.kind === "home") {
