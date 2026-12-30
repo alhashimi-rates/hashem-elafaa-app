@@ -51,7 +51,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     if (exitGuardDepth >= (force ? 2 : 1)) return false;
     if (!allowOverlay && overlayCount() > 0) return false;
     try {
-      history.pushState(navState(backCurrent, 0, true, true), "", "#/");
+      history.pushState(navState(backCurrent, 0, true, true, !!activated), "", "#/");
       exitGuardDepth++;
       exitGuardArmed = true;
       exitGuardTopActivated = !!activated;
@@ -87,8 +87,16 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     var hs = null;
     try { hs = history.state; } catch (e) {}
     if (hs && hs.exitGuard) {
-      if (exitGuardDepth < 1) exitGuardDepth = 1;
+      /* Sync bookkeeping from the entry actually under the pointer.
+         A guard pushed before any touch (boot guard, or a pre-1.0.118
+         guard with no flag) is NOT activated, whatever a consumed
+         guard above it was: bottom-nav navigation replaces the
+         activated guard, and returning home lands on the boot guard.
+         Push a fresh activated guard above it during this activation
+         so the system swipe cannot skip it. */
+      exitGuardDepth = 1;
       exitGuardArmed = true;
+      exitGuardTopActivated = !!hs.exitGuardActivated;
       if (activated && !exitGuardTopActivated) pushExitGuard(false, true, true);
       return;
     }
@@ -106,7 +114,6 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
   });
   var exitScrollArmAt = 0;
   document.addEventListener("scroll", function () {
-    if (exitGuardDepth >= 1 && exitGuardTopActivated) return;
     var now = Date.now();
     if (now - exitScrollArmAt < 250) return;
     exitScrollArmAt = now;
@@ -147,7 +154,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
       root.remove();
     }
     exitDialogOpen = false;
-    if (rearm !== false) pushExitGuard(false, true, true);
+    if (rearm !== false) ensureExitGuard(true);
   }
   function showExitDialog() {
     if (exitDialogOpen || exitLeaving || !document.body) return;
@@ -336,8 +343,9 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     try { if (window.__alDeserializeView) { var v = window.__alDeserializeView(raw); if (v) return v; } } catch (e) {}
     return raw;
   }
-  function navState(view, depth, overlay, exitGuard) {
+  function navState(view, depth, overlay, exitGuard, exitGuardActivated) {
     return { __alNav: 112, key: viewKey(view), depth: depth, overlay: !!overlay, exitGuard: !!exitGuard,
+             exitGuardActivated: !!exitGuardActivated,
              view: serializeView(view), stack: backStack.map(serializeView) };
   }
   function navUrl(view) {
@@ -481,7 +489,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
       var depth = backStack.length;
       backStack = []; backCurrent = view;
       if (depth + overlayWas > 0) { pendingArmExit = true; goSuppressed(-(depth + overlayWas)); }
-      else { replaceNav(view, 0, false); pushExitGuard(true); }
+      else { exitGuardDepth = 0; exitGuardArmed = false; exitGuardTopActivated = false; replaceNav(view, 0, false); pushExitGuard(true); }
       scheduleOverlaySync();
       return;
     }
@@ -508,7 +516,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     backStack.push(backCurrent);
     if (backStack.length > 200) backStack.shift();
     backCurrent = view;
-    if (fromHomeGuard) { if (exitGuardDepth > 0) exitGuardDepth--; exitGuardArmed = exitGuardDepth > 0; replaceNav(view, backStack.length, false); }
+    if (fromHomeGuard) { if (exitGuardDepth > 0) exitGuardDepth--; exitGuardArmed = exitGuardDepth > 0; exitGuardTopActivated = false; replaceNav(view, backStack.length, false); }
     else if (overlayWas > overlayDepth) replaceNav(view, backStack.length, false);
     else pushNav(view, backStack.length, false);
     scheduleOverlaySync();
@@ -559,7 +567,7 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     var depthBefore = backStack.length;
     if (!hadOverlay && !depthBefore && backCurrent && backCurrent.kind === "home") {
       showExitDialog();
-      if (exitGuardDepth > 0) { var gd = exitGuardDepth; exitGuardDepth = 0; exitGuardArmed = false; goSuppressed(-gd); }
+      if (exitGuardDepth > 0) { var gd = exitGuardDepth; exitGuardDepth = 0; exitGuardArmed = false; exitGuardTopActivated = false; goSuppressed(-gd); }
       return true;
     }
     if (!stepBackOnce()) return false;
@@ -598,28 +606,27 @@ if(window.__alBackTrap)return;window.__alBackTrap=true;
     var hs = e.state;
     if (exitLeaving) return;
     if (exitDialogOpen) {
-      if (hs && hs.exitGuard) { closeExitDialog(false); exitGuardArmed = true; if (exitGuardDepth < 1) exitGuardDepth = 1; }
+      if (hs && hs.exitGuard) { closeExitDialog(false); exitGuardArmed = true; exitGuardDepth = 1; exitGuardTopActivated = !!hs.exitGuardActivated; ensureExitGuard(hasBeenActive()); }
       else if (hs && hs.__alNav === 112 && hs.key === "home" && hs.depth === 0 && !hs.overlay) {
         /* Back swipe while the message is open closes it and re-arms. */
         closeExitDialog(false);
-        exitGuardDepth = 0; exitGuardArmed = false;
-        pushExitGuard(true, false, false);
+        exitGuardDepth = 0; exitGuardArmed = false; exitGuardTopActivated = false;
+        pushExitGuard(true, false, hasBeenActive());
       }
       return;
     }
     if (hs && hs.exitGuard && backCurrent && backCurrent.kind === "home" &&
         !backStack.length && overlayCount() === 0) {
       /* Landed on a guard entry: this swipe was the exit swipe. */
-      if (exitGuardDepth > 0) exitGuardDepth--;
-      exitGuardArmed = exitGuardDepth > 0;
+      exitGuardDepth = 1; exitGuardArmed = true;
+      exitGuardTopActivated = !!hs.exitGuardActivated;
       showExitDialog();
       return;
     }
     if (hs && hs.__alNav === 112 && hs.depth === 0 && hs.key === "home" && !hs.overlay &&
         exitGuardArmed && backCurrent && backCurrent.kind === "home" &&
         !backStack.length && overlayCount() === 0) {
-      if (exitGuardDepth > 0) exitGuardDepth--;
-      exitGuardArmed = exitGuardDepth > 0;
+      exitGuardDepth = 0; exitGuardArmed = false; exitGuardTopActivated = false;
       showExitDialog();
       return;
     }
